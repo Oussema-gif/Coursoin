@@ -38,6 +38,7 @@ public class JwtTokenService {
         Instant expiresAt = issuedAt.plus(securityProperties.getJwt().getAccessExpiration());
 
         return Jwts.builder()
+                .issuer(securityProperties.getJwt().getIssuer())
                 .subject(userAccount.getUsername())
                 .claim(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE)
                 .claim("roles", List.copyOf(userAccount.getRoleNames()))
@@ -59,6 +60,7 @@ public class JwtTokenService {
     public boolean isTokenValid(String token, UserDetails userDetails) {
         try {
             Claims claims = parseClaims(token).getPayload();
+            if (!userDetails.isEnabled() || !userDetails.isAccountNonLocked()) return false;
             return ACCESS_TOKEN_TYPE.equals(claims.get(TOKEN_TYPE_CLAIM, String.class))
                     && claims.getSubject().equals(userDetails.getUsername())
                     && claims.getExpiration().after(Date.from(clock.instant()));
@@ -69,6 +71,7 @@ public class JwtTokenService {
 
     private Jws<Claims> parseClaims(String token) {
         return Jwts.parser()
+                .requireIssuer(securityProperties.getJwt().getIssuer())
                 .verifyWith(signingKey)
                 .clock(() -> Date.from(clock.instant()))
                 .build()

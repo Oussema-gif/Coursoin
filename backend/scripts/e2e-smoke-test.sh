@@ -539,7 +539,16 @@ fi
 batch=$(request POST /inventory-batches "$(jq -nc --arg lot "DEMO-$STAMP" --arg expiry "$EXPIRY"   '{medicineId:1,quantity:12,unitCost:1,lotNumber:$lot,expiryDate:$expiry}')" | sed '$d')
 batch_id=$(require_json_id Batch "$batch")
 expect_status 400 POST "/inventory-batches/$batch_id/adjust" '{"quantityDelta":-13,"reason":"Overdraw"}'
-expect_status 200 POST "/prescriptions/$PRESCRIPTION_ID/dispense"
+# Concurrent attempts must yield one commit and one rejection.
+results=$(mktemp -d)
+trap 'rm -f "$results/1" "$results/2"; rmdir "$results"' EXIT
+for i in 1 2; do
+  request POST "/prescriptions/$PRESCRIPTION_ID/dispense" | tail -1 >"$results/$i" &
+done
+wait
+codes=$(sort "$results/1" "$results/2" | xargs)
+[[ $codes == "200 400" || $codes == "200 409" ]] || { echo "Dispense statuses: $codes"; exit 1; }
+log_ok "Concurrent dispense: $codes"
 expect_status 400 POST "/prescriptions/$PRESCRIPTION_ID/dispense"
 doctor_token=$(request POST /auth/login "$(jq -nc --arg user "$DOCTOR_USERNAME" --arg pw "$DOCTOR_PASSWORD"   '{usernameOrEmail:$user,password:$pw}')" | sed '$d' | jq -er .tokens.accessToken)
 TOKEN="$doctor_token" expect_status 403 GET "/invoices/$INVOICE_ID"

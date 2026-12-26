@@ -77,6 +77,13 @@ class JwtTokenServiceTest {
         assertThat(otherService.isTokenValid(token, details)).isFalse();
     }
 
+    @Test
+    void rejectsAccessAfterAccountDisabled() {
+        String token = service.issueAccessToken(userAccount);
+        var disabled = User.withUsername("alice").password("ignored").roles("ADMIN").disabled(true).build();
+        assertThat(service.isTokenValid(token, disabled)).isFalse();
+    }
+
     private SecurityProperties propertiesWith(String secret, Duration accessExpiration) {
         SecurityProperties properties = new SecurityProperties();
         properties.getJwt().setSecret(secret);

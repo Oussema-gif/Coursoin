@@ -79,7 +79,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         @Override
         public boolean isEnabled() {
-            return true;
+            return userAccount.canAuthenticate(java.time.Instant.now());
         }
     }
 }

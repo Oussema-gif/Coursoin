@@ -25,6 +25,7 @@ class CustomUserDetailsServiceTest {
         repository = mock(UserAccountRepository.class);
         service = new CustomUserDetailsService(repository);
         userAccount = mock(UserAccount.class);
+        when(userAccount.canAuthenticate(org.mockito.ArgumentMatchers.any())).thenReturn(true);
         when(userAccount.getUsername()).thenReturn("alice");
         when(userAccount.getPasswordHash()).thenReturn("encoded-password");
         when(userAccount.getRoleNames()).thenReturn(Set.of("ADMIN", "ROLE_CLINICIAN"));

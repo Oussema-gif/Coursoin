@@ -55,9 +55,10 @@ public class AppointmentController {
 
     @GetMapping
     public PagedApiResponse<AppointmentResponse> findAll(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.LocalDate date,
             @PageableDefault(size = 20, sort = "scheduledStartAt") Pageable pageable) {
         return PagedApiResponse.from(
-                appointmentService.findAll(pageable),
+                date == null ? appointmentService.findAll(pageable) : appointmentService.onDate(date, pageable),
                 "Appointments retrieved successfully"
         );
     }

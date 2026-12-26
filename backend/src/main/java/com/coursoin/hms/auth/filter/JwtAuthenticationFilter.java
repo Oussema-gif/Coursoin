@@ -5,8 +5,8 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,9 +20,6 @@ import java.io.IOException;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-
-    private static final Logger LOGGER =
-            LoggerFactory.getLogger(JwtAuthenticationFilter.class);
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
@@ -81,63 +78,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String username =
                     jwtTokenService.extractUsername(token);
 
-            if (!StringUtils.hasText(username)) {
-                LOGGER.debug(
-                        "JWT rejected for {} {}: token has no username",
-                        request.getMethod(),
-                        request.getRequestURI());
-
-                filterChain.doFilter(request, response);
-                return;
+            if (StringUtils.hasText(username)) {
+                UserDetails user = userDetailsService.loadUserByUsername(username);
+                if (jwtTokenService.isTokenValid(token, user)) {
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                            user, null, user.getAuthorities());
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
             }
-
-            UserDetails userDetails =
-                    userDetailsService.loadUserByUsername(username);
-
-            if (!jwtTokenService.isTokenValid(token, userDetails)) {
-                LOGGER.debug(
-                        "JWT rejected for {} {}: token is invalid for user '{}'",
-                        request.getMethod(),
-                        request.getRequestURI(),
-                        username);
-
-                SecurityContextHolder.clearContext();
-
-                filterChain.doFilter(request, response);
-                return;
-            }
-
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities());
-
-            authentication.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request));
-
-            SecurityContextHolder
-                    .getContext()
-                    .setAuthentication(authentication);
-
-            LOGGER.debug(
-                    "JWT authentication established for user '{}' on {} {}",
-                    username,
-                    request.getMethod(),
-                    request.getRequestURI());
-
-        } catch (RuntimeException exception) {
-
+        } catch (io.jsonwebtoken.JwtException | IllegalArgumentException |
+                 org.springframework.security.core.AuthenticationException invalid) {
             SecurityContextHolder.clearContext();
-
-            LOGGER.debug(
-                    "JWT authentication failed for {} {}: {}",
-                    request.getMethod(),
-                    request.getRequestURI(),
-                    exception.getMessage());
         }
-
         filterChain.doFilter(request, response);
     }
 }

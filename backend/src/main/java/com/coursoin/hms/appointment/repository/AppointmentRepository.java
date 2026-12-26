@@ -13,6 +13,8 @@ import java.util.Collection;
 
 public interface AppointmentRepository
         extends JpaRepository<Appointment, Long> {
+    Page<Appointment> findByScheduledStartAtGreaterThanEqualAndScheduledStartAtLessThan(
+            Instant start, Instant end, Pageable pageable);
 
     Page<Appointment> findAllByDoctorId(
             Long doctorId,
@@ -63,7 +65,7 @@ public interface AppointmentRepository
             @Param("scheduledEndAt") Instant scheduledEndAt);
 
     @Query("""
-            select count(appointment)
+            select coalesce(max(appointment.queuePosition), 0)
             from Appointment appointment
             where appointment.doctorId = :doctorId
               and appointment.status in (
@@ -73,7 +75,7 @@ public interface AppointmentRepository
               and appointment.scheduledStartAt >= :dayStart
               and appointment.scheduledStartAt < :dayEnd
             """)
-    long countActiveQueueForDoctorOnDay(
+    long maxQueueForDoctorOnDay(
             @Param("doctorId") Long doctorId,
             @Param("dayStart") Instant dayStart,
             @Param("dayEnd") Instant dayEnd);

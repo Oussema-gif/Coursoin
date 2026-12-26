@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneId;
 
 @Service
 @Transactional
@@ -91,6 +90,13 @@ public class AppointmentService {
     @Transactional(readOnly = true)
     public AppointmentResponse getById(Long appointmentId) {
         return toResponse(getRequiredAppointment(appointmentId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponse> onDate(java.time.LocalDate day, Pageable pageable) {
+        return appointmentRepository.findByScheduledStartAtGreaterThanEqualAndScheduledStartAtLessThan(
+                day.atStartOfDay(clock.getZone()).toInstant(),
+                day.plusDays(1).atStartOfDay(clock.getZone()).toInstant(), pageable).map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -187,22 +193,23 @@ public class AppointmentService {
         }
 
         Instant now = clock.instant();
-        var dayStart = now.atZone(ZoneId.systemDefault())
+        doctorRepository.lockForScheduling(appointment.getDoctorId());
+        var dayStart = appointment.getScheduledStartAt().atZone(clock.getZone())
                 .toLocalDate()
-                .atStartOfDay(ZoneId.systemDefault())
+                .atStartOfDay(clock.getZone())
                 .toInstant();
-        var dayEnd = dayStart.atZone(ZoneId.systemDefault())
+        var dayEnd = dayStart.atZone(clock.getZone())
                 .plusDays(1)
                 .toInstant();
 
-        long currentQueueSize = appointmentRepository
-                .countActiveQueueForDoctorOnDay(
+        long lastPosition = appointmentRepository
+                .maxQueueForDoctorOnDay(
                         appointment.getDoctorId(),
                         dayStart,
                         dayEnd);
 
         appointment.setCheckInAt(now);
-        appointment.setQueuePosition((int) currentQueueSize + 1);
+        appointment.setQueuePosition((int) lastPosition + 1);
         appointment.setStatus(AppointmentStatus.CHECKED_IN);
         appointment.setUpdatedByUserId(actorUserId);
 
@@ -339,8 +346,8 @@ public class AppointmentService {
             Instant start,
             Instant end) {
 
-        var startInZone = start.atZone(ZoneId.systemDefault());
-        var endInZone = end.atZone(ZoneId.systemDefault());
+        var startInZone = start.atZone(clock.getZone());
+        var endInZone = end.atZone(clock.getZone());
 
         if (!startInZone.toLocalDate().equals(endInZone.toLocalDate())) {
             throw new BadRequestException(

@@ -222,7 +222,8 @@ class AppointmentServiceTest {
         when(appointment.getStatus()).thenReturn(AppointmentStatus.SCHEDULED);
         when(appointment.getDoctorId()).thenReturn(2L);
         when(appointmentRepository.findById(1L)).thenReturn(Optional.of(appointment));
-        when(appointmentRepository.countActiveQueueForDoctorOnDay(eq(2L), any(), any())).thenReturn(3L);
+        when(appointment.getScheduledStartAt()).thenReturn(NOW);
+        when(appointmentRepository.maxQueueForDoctorOnDay(eq(2L), any(), any())).thenReturn(3L);
         when(appointmentRepository.save(appointment)).thenReturn(appointment);
 
         service.checkIn(1L, 50L);

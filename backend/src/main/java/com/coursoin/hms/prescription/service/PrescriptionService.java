@@ -197,7 +197,6 @@ public class PrescriptionService {
                     PrescriptionStatus.EXPIRED);
             prescription.setUpdatedByUserId(actorUserId);
             prescriptionRepository.save(prescription);
-        audit.record(actorUserId, "PRESCRIPTION_" + prescription.getStatus(), "prescription", prescription.getId());
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Prescription has expired");
