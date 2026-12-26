@@ -1,6 +1,6 @@
 export type Theme = "dark" | "light";
 
-const STORAGE_KEY = "medcore.theme";
+const STORAGE_KEY = "coursoin.theme";
 
 export function getStoredTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY);
@@ -9,7 +9,7 @@ export function getStoredTheme(): Theme {
     return stored;
   }
 
-  return "dark";
+  return "light";
 }
 
 export function applyTheme(theme: Theme): void {

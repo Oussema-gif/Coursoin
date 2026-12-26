@@ -47,11 +47,13 @@ export async function getDoctorAppointments(
 export async function getAllAppointments(
   page = 0,
   size = 20,
+  date = "",
 ): Promise<AppointmentPage> {
   const response = await apiClient.get<AppointmentPage>("/appointments", {
     params: {
       page,
       size,
+      date: date || undefined,
       sort: "scheduledStartAt,asc",
     },
   });

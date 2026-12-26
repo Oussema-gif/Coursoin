@@ -53,7 +53,7 @@ export async function refreshSession(): Promise<RefreshResponse> {
    * so always persist the replacement refresh token.
    */
   localStorage.setItem(
-    "medcore.refreshToken",
+    "coursoin.refreshToken",
     response.data.refreshToken,
   );
 

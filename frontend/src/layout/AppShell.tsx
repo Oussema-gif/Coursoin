@@ -6,7 +6,7 @@ import {
   ClipboardList,
   Command,
   FlaskConical,
-  HeartPulse,
+
   LayoutDashboard,
   LogOut,
   Menu,
@@ -20,12 +20,12 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { AnimatePresence } from "framer-motion";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { clearSession, getCurrentUser } from "../features/auth/session";
 import { getNavigationForUser } from "../navigation/navigation";
-import { PageTransition } from "../components/PageTransition";
-import { LogoutTransition } from "../features/auth/LogoutTransition";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "../api/client";
+import { getRefreshToken } from "../features/auth/session";
 import { getStoredTheme, setTheme, type Theme } from "../theme";
 
 const iconMap: Record<string, typeof Activity> = {
@@ -43,6 +43,7 @@ const iconMap: Record<string, typeof Activity> = {
 };
 
 export function AppShell() {
+  const cache = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
   const user = getCurrentUser();
@@ -95,17 +96,18 @@ export function AppShell() {
     navigate(path);
   }
 
-  function handleLogout() {
-    if (loggingOut) {
-      return;
-    }
-    setMobileOpen(false);
+  async function handleLogout() {
+    if (loggingOut) return;
     setLoggingOut(true);
-  }
-
-  function finishLogout() {
-    clearSession();
-    navigate("/login", { replace: true });
+    try {
+      await apiClient.post("/auth/logout", { refreshToken: getRefreshToken() }, { timeout: 5000 });
+    } catch {
+      window.alert("Server sign-out failed. This browser session will be cleared.");
+    } finally {
+      cache.clear();
+      clearSession();
+      navigate("/login", { replace: true });
+    }
   }
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -123,20 +125,15 @@ export function AppShell() {
     <>
       <div className="app-shell">
         <header className="app-command-bar">
-          <div className="app-command-brand" onClick={() => go("/")} role="button" tabIndex={0}>
-            <div className="brand-mark" aria-hidden="true">
-              <HeartPulse size={17} strokeWidth={2.6} />
-            </div>
-            <div>
-              <strong>MEDCORE</strong>
-              <span>clinical operating system</span>
-            </div>
-          </div>
+          <button className="app-command-brand" onClick={() => go("/")}>
+            <img src="/favicon.svg" width="36" alt="" />
+            <div><strong>Coursoin</strong><span>Hospital</span></div>
+          </button>
 
           <button className="global-search" type="button" onClick={openPalette}>
             <Search size={17} />
-            <span>Search patients, doctors, workflows...</span>
-            <kbd>⌘ K</kbd>
+            <span>Find a workspace</span>
+            <kbd>Ctrl K</kbd>
           </button>
 
           <div className="command-actions">
@@ -166,7 +163,7 @@ export function AppShell() {
             </button>
             <button className="icon-button" type="button" aria-label="Notifications" onClick={() => go("/notifications")}>
               <Bell size={18} />
-              <span className="notification-dot" />
+
             </button>
             <div className="user-chip">
               <span className="avatar avatar-small">{(user?.displayName ?? user?.username ?? "U").slice(0, 1).toUpperCase()}</span>
@@ -210,19 +207,15 @@ export function AppShell() {
             <div className="workspace-context">
               <div>
                 <span className="context-kicker">Active workspace</span>
-                <strong>{currentItem?.label ?? "MedCore"}</strong>
+                <strong>{currentItem?.label ?? "Coursoin"}</strong>
               </div>
               <div className="context-meta">
-                <span className="status-pulse"><i /> Live clinical system</span>
+
                 <span>{user?.roles?.[0] ?? "USER"}</span>
               </div>
             </div>
             <div className="app-content">
-              <AnimatePresence mode="wait" initial={false}>
-                <PageTransition key={location.pathname}>
-                  <Outlet />
-                </PageTransition>
-              </AnimatePresence>
+              <Outlet />
             </div>
           </main>
         </div>
@@ -232,7 +225,7 @@ export function AppShell() {
             <section className="command-palette" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(event) => event.stopPropagation()}>
               <div className="command-palette-head">
                 <Search size={18} />
-                <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Jump to a workspace..." />
+                <input aria-label="Find a workspace" onKeyDown={e => { if (e.key === "Enter" && filteredNavigation[0]) go(filteredNavigation[0].path); }} autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Jump to a workspace..." />
                 <button className="icon-button" type="button" onClick={() => setPaletteOpen(false)} aria-label="Close">
                   <X size={17} />
                 </button>
@@ -251,7 +244,7 @@ export function AppShell() {
                 {filteredNavigation.length === 0 && <div className="command-empty">No workspace matches “{query}”.</div>}
               </div>
               <div className="command-palette-footer">
-                <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+                <span><kbd>Tab</kbd> navigate</span>
                 <span><kbd>Enter</kbd> open</span>
                 <span><kbd>Esc</kbd> close</span>
               </div>
@@ -264,10 +257,10 @@ export function AppShell() {
             <aside className="mobile-nav" onMouseDown={(event) => event.stopPropagation()}>
               <div className="mobile-nav-head">
                 <div className="app-command-brand">
-                  <div className="brand-mark"><HeartPulse size={17} /></div>
-                  <div><strong>MEDCORE</strong><span>clinical operating system</span></div>
+                  <img src="/favicon.svg" width="32" alt="" />
+                  <div><strong>Coursoin</strong><span>Hospital</span></div>
                 </div>
-                <button className="icon-button" type="button" onClick={() => setMobileOpen(false)}><X size={18} /></button>
+                <button className="icon-button" type="button" aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X size={18} /></button>
               </div>
               <nav className="mobile-nav-list">
                 {navigation.map((item) => {
@@ -281,11 +274,6 @@ export function AppShell() {
         )}
       </div>
 
-      <AnimatePresence>
-        {loggingOut && (
-          <LogoutTransition onComplete={finishLogout} />
-        )}
-      </AnimatePresence>
     </>
   );
 }

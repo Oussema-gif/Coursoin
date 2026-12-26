@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -38,36 +38,27 @@ export function PatientsPage() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
 
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setTerm(search.trim());
+      setPage(0);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const patientsQuery = useQuery({
     queryKey: [
       "patients",
       page,
-      PAGE_SIZE,
+      PAGE_SIZE, term,
     ],
     queryFn: () =>
-      getPatients(page, PAGE_SIZE),
+      getPatients(page, PAGE_SIZE, term),
   });
 
   const response = patientsQuery.data;
   const patients = response?.data ?? [];
-
-  const normalizedSearch =
-    search.trim().toLowerCase();
-
-  const filteredPatients = normalizedSearch
-    ? patients.filter((patient) =>
-        [
-          patient.firstName,
-          patient.lastName,
-          patient.medicalRecordNumber,
-          patient.email ?? "",
-          patient.phoneNumber ?? "",
-        ]
-          .join(" ")
-          .toLowerCase()
-          .includes(normalizedSearch),
-      )
-    : patients;
 
   const hasPreviousPage = page > 0;
 
@@ -86,8 +77,7 @@ export function PatientsPage() {
           <h2>Patients</h2>
 
           <p>
-            A live care registry for identity,
-            clinical context, and the next action.
+            Search by name, record number, email or phone.
           </p>
         </div>
 
@@ -193,7 +183,7 @@ export function PatientsPage() {
 
       {!patientsQuery.isLoading &&
         !patientsQuery.isError &&
-        patients.length === 0 && (
+        !term && patients.length === 0 && (
           <div className="state-card">
             <div className="state-card-icon">
               <UserRound size={28} />
@@ -221,8 +211,8 @@ export function PatientsPage() {
 
       {!patientsQuery.isLoading &&
         !patientsQuery.isError &&
-        patients.length > 0 &&
-        filteredPatients.length === 0 && (
+        term &&
+        patients.length === 0 && (
           <div className="state-card">
             <div className="state-card-icon">
               <Search size={27} />
@@ -237,7 +227,7 @@ export function PatientsPage() {
           </div>
         )}
 
-      {filteredPatients.length > 0 && (
+      {patients.length > 0 && (
         <div
           className="patient-list"
           aria-label="Patient list"
@@ -255,7 +245,7 @@ export function PatientsPage() {
             <span>Action</span>
           </div>
 
-          {filteredPatients.map(
+          {patients.map(
             (patient) => (
               <article
                 key={patient.id}

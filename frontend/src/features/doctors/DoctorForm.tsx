@@ -268,7 +268,7 @@ export function DoctorForm() {
         <FormSection
           eyebrow="Professional"
           title="Clinical identity"
-          description="Define the physician's identity as it will appear across MedCore."
+          description="Define the physician's identity as it will appear across Coursoin."
         >
           <FormField
             label="Professional registration number"
@@ -396,7 +396,7 @@ export function DoctorForm() {
               {...form.register(
                 "email",
               )}
-              placeholder="doctor@medcore.local"
+              placeholder="doctor@coursoin.local"
             />
           </FormField>
         </FormSection>

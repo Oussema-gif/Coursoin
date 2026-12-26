@@ -1,10 +1,10 @@
 import type { UserSummary } from "./types";
 
 const REFRESH_TOKEN_KEY =
-  "medcore.refreshToken";
+  "coursoin.refreshToken";
 
 const USER_KEY =
-  "medcore.user";
+  "coursoin.user";
 
 let accessToken: string | null = null;
 

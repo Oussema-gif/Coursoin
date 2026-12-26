@@ -776,7 +776,9 @@ export function InvoicesPanel({
           )}
 
         {selectedInvoice && (
-          <div className="clinical-selected-detail">
+          <div className="clinical-selected-detail invoice-print">
+            <h3>Coursoin · Invoice {selectedInvoice.invoiceNumber}</h3>
+            <button className="app-button" type="button" onClick={() => window.print()}>Print invoice</button>
             <div className="billing-summary">
               <div>
                 <span>Status</span>

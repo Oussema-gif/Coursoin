@@ -1,3 +1,4 @@
+import { getCurrentUser } from "../auth/session";
 import { useState, type ReactNode } from "react";
 import {
   Link,
@@ -57,6 +58,7 @@ export function PatientClinicalPage() {
   const { patientId } = useParams<{ patientId: string }>();
   const [searchParams] = useSearchParams();
 
+  const roles = getCurrentUser()?.roles ?? [];
   const [activeTab, setActiveTab] =
     useState<ClinicalTab>("overview");
 
@@ -260,6 +262,7 @@ export function PatientClinicalPage() {
             Overview
           </TabButton>
 
+          {!roles.includes("RECEPTIONIST") && <>
           <TabButton
             active={activeTab === "records"}
             onClick={() =>
@@ -302,7 +305,8 @@ export function PatientClinicalPage() {
             Medication
           </TabButton>
 
-          <TabButton
+          </>}
+          {!roles.includes("DOCTOR") && <TabButton
             active={activeTab === "billing"}
             onClick={() =>
               setActiveTab("billing")
@@ -310,7 +314,7 @@ export function PatientClinicalPage() {
             icon={<Receipt size={15} />}
           >
             Billing
-          </TabButton>
+          </TabButton>}
         </nav>
       </div>
 

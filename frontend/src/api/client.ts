@@ -10,7 +10,7 @@ import {
   updateAccessToken,
 } from "../features/auth/session";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
 type AuthenticatedRequestConfig =
   InternalAxiosRequestConfig & {
@@ -85,7 +85,7 @@ async function refreshAccessToken(): Promise<string> {
   updateAccessToken(accessToken);
 
   localStorage.setItem(
-    "medcore.refreshToken",
+    "coursoin.refreshToken",
     rotatedRefreshToken,
   );
 

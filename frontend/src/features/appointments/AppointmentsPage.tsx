@@ -7,13 +7,13 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { getAllAppointments } from "./api";
 
 const PAGE_SIZE = 10;
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(undefined, { timeZone: "UTC" });
 }
 
 export function AppointmentsPage() {
@@ -21,10 +21,11 @@ export function AppointmentsPage() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [date, setDate] = useState("");
 
   const appointmentsQuery = useQuery({
-    queryKey: ["appointments", "all", page],
-    queryFn: () => getAllAppointments(page, PAGE_SIZE),
+    queryKey: ["appointments", "all", page, date],
+    queryFn: () => getAllAppointments(page, PAGE_SIZE, date),
   });
 
   const response = appointmentsQuery.data;
@@ -82,6 +83,10 @@ export function AppointmentsPage() {
       <div className="card filter-card">
         <div className="card-grid">
           <label className="field">
+            <span>Appointment date (UTC)</span>
+            <input type="date" value={date} onChange={event => {setDate(event.target.value); setPage(0);}} />
+          </label>
+          <label className="field">
             <span>Search current page</span>
             <input
               value={search}
@@ -90,7 +95,7 @@ export function AppointmentsPage() {
             />
           </label>
           <label className="field">
-            <span>Status</span>
+            <span>Status on this page</span>
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -131,7 +136,7 @@ export function AppointmentsPage() {
           <table>
             <thead>
               <tr>
-                <th>Date and time</th>
+                <th>Date and time (UTC)</th>
                 <th>Patient ID</th>
                 <th>Doctor ID</th>
                 <th>Reason</th>
@@ -147,7 +152,7 @@ export function AppointmentsPage() {
                   onClick={() => navigate(`/appointments/${appointment.id}`)}
                 >
                   <td>
-                    {formatDate(appointment.scheduledStartAt)}
+                    <Link to={`/appointments/${appointment.id}`}>{formatDate(appointment.scheduledStartAt)}</Link>
                     <br />
                     <span className="helper-text">{formatDate(appointment.scheduledEndAt)}</span>
                   </td>

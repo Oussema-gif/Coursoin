@@ -5,11 +5,13 @@ import type { Patient, PatientPage } from "./types";
 export async function getPatients(
   page = 0,
   size = 10,
+  search = "",
 ): Promise<PatientPage> {
   const response = await apiClient.get<PatientPage>("/patients", {
     params: {
       page,
       size,
+      search: search || undefined,
       sort: "lastName",
     },
   });

@@ -12,7 +12,7 @@ export const navigationItems: NavigationItem[] = [
     id: "dashboard",
     label: "Dashboard",
     path: "/",
-    roles: ["ADMINISTRATOR", "DOCTOR", "RECEPTIONIST", "PATIENT"],
+    roles: ["ADMINISTRATOR", "DOCTOR", "RECEPTIONIST"],
   },
   {
     id: "patients",
@@ -24,31 +24,13 @@ export const navigationItems: NavigationItem[] = [
     id: "appointments",
     label: "Appointments",
     path: "/appointments",
-    roles: ["ADMINISTRATOR", "DOCTOR", "RECEPTIONIST", "PATIENT"],
+    roles: ["ADMINISTRATOR", "DOCTOR", "RECEPTIONIST"],
   },
   {
     id: "doctors",
     label: "Doctors",
     path: "/doctors",
     roles: ["ADMINISTRATOR", "DOCTOR", "RECEPTIONIST"],
-  },
-  {
-    id: "medical-records",
-    label: "Medical records",
-    path: "/patients",
-    roles: ["ADMINISTRATOR", "DOCTOR", "PATIENT"],
-  },
-  {
-    id: "laboratory",
-    label: "Laboratory",
-    path: "/patients",
-    roles: ["ADMINISTRATOR", "DOCTOR", "NURSE"],
-  },
-  {
-    id: "prescriptions",
-    label: "Prescriptions",
-    path: "/patients",
-    roles: ["ADMINISTRATOR", "DOCTOR", "PATIENT"],
   },
   {
     id: "medicines",
@@ -66,7 +48,7 @@ export const navigationItems: NavigationItem[] = [
     id: "invoices",
     label: "Invoices",
     path: "/invoices",
-    roles: ["ADMINISTRATOR", "RECEPTIONIST", "PATIENT"],
+    roles: ["ADMINISTRATOR", "RECEPTIONIST"],
   },
   {
     id: "notifications",

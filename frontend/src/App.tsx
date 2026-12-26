@@ -7,7 +7,7 @@ import {
   Routes,
 } from "react-router-dom";
 import { LoginPage } from "./features/auth/LoginPage";
-import { SplashScreen } from "./features/auth/SplashScreen";
+
 import { AppShell } from "./layout/AppShell";
 import { ProtectedRoute } from "./router/ProtectedRoute";
 import {
@@ -117,7 +117,7 @@ function RouteLoading() {
     >
       <div className="route-loading-orbit" />
       <div>
-        <strong>MedCore</strong>
+        <strong>Coursoin</strong>
         <span>Loading workspace...</span>
       </div>
     </div>
@@ -181,7 +181,7 @@ function AuthBootstrap({
       }
     }
 
-    void bootstrap();
+    queueMicrotask(() => { if (!cancelled) void bootstrap(); });
 
     return () => {
       cancelled = true;
@@ -192,24 +192,11 @@ function AuthBootstrap({
    * Do not mount ProtectedRoute or React Query pages
    * until authentication bootstrap has completed.
    */
-  if (!ready) {
-    return (
-      <SplashScreen
-        onComplete={() => undefined}
-      />
-    );
-  }
-
+  if (!ready) return <RouteLoading />;
   return <>{children}</>;
 }
 
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
-
-  if (showSplash) {
-    return <SplashScreen onComplete={() => setShowSplash(false)} />;
-  }
-
   return (
     <AuthBootstrap>
       <QueryClientProvider client={queryClient}>
