@@ -1,0 +1,6 @@
+region           = "eu-west-1"
+public_subnet_id = "subnet-REPLACE"
+domain           = "hospital.example.org"
+web_cidr         = "192.0.2.1/32"
+instance_type    = "t3.medium"
+enable_backups   = false

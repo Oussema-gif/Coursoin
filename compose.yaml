@@ -1,0 +1,73 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    command: ["--transaction-isolation=READ-COMMITTED", "--innodb-buffer-pool-size=128M"]
+    environment:
+      MYSQL_DATABASE: coursoin
+      MYSQL_USER: coursoin
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes: [data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u coursoin coursoin -e "SELECT 1"']
+      interval: 5s
+      timeout: 4s
+      retries: 40
+  api:
+    build: backend
+    restart: unless-stopped
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      SPRING_PROFILES_ACTIVE: development,mysql
+      DEV_CORS_ALLOWED_ORIGINS: http://127.0.0.1:${WEB_PORT:-8180},http://localhost:${WEB_PORT:-8180}
+      DATABASE_URL: jdbc:mysql://db:3306/coursoin?allowPublicKeyRetrieval=true&connectionTimeZone=UTC
+      DATABASE_USERNAME: coursoin
+      DATABASE_PASSWORD: ${MYSQL_PASSWORD:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      APP_BOOTSTRAP_ADMIN_ENABLED: "true"
+      APP_BOOTSTRAP_ADMIN_USERNAME: admin
+      APP_BOOTSTRAP_ADMIN_EMAIL: admin@example.invalid
+      APP_BOOTSTRAP_ADMIN_DISPLAY_NAME: Demo Administrator
+      APP_BOOTSTRAP_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      retries: 15
+      timeout: 5s
+  web:
+    build: frontend
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+    ports: ["127.0.0.1:${WEB_PORT:-8180}:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      retries: 8
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [monitoring]
+    restart: unless-stopped
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=48h", "--storage.tsdb.retention.size=512MB"]
+    volumes:
+      - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro,Z
+    ports: ["127.0.0.1:9090:9090"]
+    depends_on:
+      api: {condition: service_healthy}
+  grafana:
+    image: grafana/grafana:12.1.1
+    profiles: [monitoring]
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infrastructure/monitoring/provisioning:/etc/grafana/provisioning:ro,Z
+      - ./infrastructure/monitoring/dashboards:/var/lib/grafana/dashboards:ro,Z
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+volumes:
+  data:
