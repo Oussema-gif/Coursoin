@@ -9,7 +9,7 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { getDoctors } from "./api";
 
@@ -261,26 +261,6 @@ export function DoctorsPage() {
               <article
                 key={doctor.id}
                 className="doctor-row"
-                tabIndex={0}
-                role="button"
-                onClick={() =>
-                  navigate(
-                    `/doctors/${doctor.id}`,
-                  )
-                }
-                onKeyDown={(event) => {
-                  if (
-                    event.key ===
-                      "Enter" ||
-                    event.key === " "
-                  ) {
-                    event.preventDefault();
-
-                    navigate(
-                      `/doctors/${doctor.id}`,
-                    );
-                  }
-                }}
               >
                 <div className="doctor-row-head">
                   <span className="doctor-avatar">
@@ -291,11 +271,11 @@ export function DoctorsPage() {
                   </span>
 
                   <div className="doctor-row-name">
-                    <strong>
+                    <Link to={`/doctors/${doctor.id}`}><strong>
                       Dr.{" "}
                       {doctor.firstName}{" "}
                       {doctor.lastName}
-                    </strong>
+                    </strong></Link>
 
                     <span>
                       Doctor #{doctor.id}

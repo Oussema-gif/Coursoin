@@ -101,3 +101,9 @@ html[data-theme] .app-main :is(.card,.patient-row,.doctor-row,.clinical-identity
   .receipt-paper :is(th,td) { padding:8pt 4pt; background:white; border-bottom:1px solid #889; color:black; white-space:normal; text-align:left }
   .receipt-paper tr { break-inside:avoid }
 }
+html[data-theme=light] :is(.patient-list-head,.patient-list-head span,.patient-row-name span,.patient-row-value,.inventory-selected-content p,.medicine-name-cell span) { color:#485e72 }
+html[data-theme=light] :is(.patient-row-status,.doctor-row-status,.medicine-status.active):not(.inactive) { color:#106346 }
+:is(article.patient-row,article.doctor-row) { position:relative; cursor:pointer }
+:is(.patient-row-name,.doctor-row-name) a::after { position:absolute; content:""; inset:0 }
+:is(.patient-row,.doctor-row):has(a:focus-visible) { outline:3px solid var(--accent); outline-offset:2px }
+:is(.patient-row-action,.doctor-row-action) { position:relative; z-index:1 }

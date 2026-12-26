@@ -9,7 +9,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { getPatients } from "./api";
 
@@ -250,25 +250,6 @@ export function PatientsPage() {
               <article
                 key={patient.id}
                 className="patient-row"
-                tabIndex={0}
-                role="button"
-                onClick={() =>
-                  navigate(
-                    `/patients/${patient.id}`,
-                  )
-                }
-                onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" ||
-                    event.key === " "
-                  ) {
-                    event.preventDefault();
-
-                    navigate(
-                      `/patients/${patient.id}`,
-                    );
-                  }
-                }}
               >
                 <div className="patient-row-head">
                   <span className="patient-avatar">
@@ -279,10 +260,10 @@ export function PatientsPage() {
                   </span>
 
                   <div className="patient-row-name">
-                    <strong>
+                    <Link to={`/patients/${patient.id}`}><strong>
                       {patient.firstName}{" "}
                       {patient.lastName}
-                    </strong>
+                    </strong></Link>
 
                     <span>
                       Patient #{patient.id}
