@@ -77,15 +77,27 @@ html[data-theme] :is(.patient-list,.patient-toolbar,.state-card,.clinical-select
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none!important; animation:none!important }
 }
-@media print {
-  body:has(.invoice-print) * { visibility:hidden }
-  body .invoice-print,body .invoice-print * { visibility:visible; color:black!important; background:white!important; box-shadow:none!important; overflow:visible!important; max-height:none!important }
-  .invoice-print { position:absolute; inset:0; width:100% }
-  .invoice-print :is(button,form) { display:none!important }
-  .invoice-print .record-list-item { break-inside:avoid }
+.patient-clinical-page { grid-template-columns:minmax(0,1fr) }
+.patient-clinical-page :is(.identity-top,.identity-copy,.clinical-identity,.clinical-tabs-wrap,.clinical-hero,.clinical-safety,.clinical-tabs) { min-width:0; max-width:100% }
+.patient-clinical-page .clinical-tabs { overflow-x:auto; flex-wrap:wrap }
+.patient-clinical-page .identity-tag,.patient-clinical-page dd { overflow-wrap:anywhere; white-space:normal }
+.doctor-list,.table-wrap { overflow-x:auto }
+@media (min-width:701px) and (max-width:1210px) {
+  .doctor-list .doctor-row { grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) 75px 70px 80px }
+  .doctor-list .doctor-row > :nth-child(4) { display:none }
 }
-html[data-theme=light] .avatar { background:#ddf2ef; color:#07524c }
-@media(min-width:901px) {
-  html[data-theme] .global-search { justify-self:start; width:100% }
-  .command-actions > button:first-child { display:none }
+html[data-theme=light] :is(.patient-directory,.doctor-directory,.inventory-page,.patient-clinical-page) .eyebrow { color:#00635f }
+html[data-theme=light] .field :is(input,select,textarea) { border-color:#8899a9 }
+html[data-theme=light] ::placeholder { color:#566b81; opacity:1 }
+html[data-theme=light] .auth-field-error { color:#a32136 }
+html[data-theme] .app-main :is(.page-header h2,.patient-heading h2,.doctor-heading h2) { font-size:clamp(25px,3vw,34px); letter-spacing:-.04em }
+html[data-theme] .app-main :is(.card,.patient-row,.doctor-row,.clinical-identity,.clinical-safety,.inventory-selected-card,.inventory-medicine-picker) { border-radius:9px; background:var(--surface-strong); box-shadow:none }
+.receipt-paper { display:none }
+@media print {
+  body:has(.receipt-paper) #root { display:none }
+  html[data-theme],html[data-theme] body { background:white; color:black; height:auto; overflow:visible }
+  .receipt-paper { display:block; padding:12mm; font-size:11pt; line-height:1.6 }
+  .receipt-paper table { min-width:0; width:100%; margin:8mm 0; border-collapse:collapse }
+  .receipt-paper :is(th,td) { padding:8pt 4pt; background:white; border-bottom:1px solid #889; color:black; white-space:normal; text-align:left }
+  .receipt-paper tr { break-inside:avoid }
 }

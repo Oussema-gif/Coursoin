@@ -11,4 +11,5 @@ public interface InvoiceLineItemRepository
     List<InvoiceLineItem>
     findAllByInvoiceIdOrderByLineNumberAsc(
             Long invoiceId);
+    List<InvoiceLineItem> findAllByInvoiceIdInOrderByLineNumberAsc(List<Long> ids);
 }

@@ -40,63 +40,63 @@ export function LoginPage() {
         <div className="wordmark"><img src="/favicon.svg" width="44" alt="" /> Coursoin</div>
         <h1>Sign in</h1>
         <p>Use your hospital account to open your workspace.</p>
-          <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
-            <div className="auth-field">
-              <label htmlFor="usernameOrEmail">Username or email</label>
-              <input
-                id="usernameOrEmail"
-                autoComplete="username"
-                placeholder="you@example.com"
-                {...register("usernameOrEmail", {
-                  required: "Username or email is required",
-                })}
-              />
-              {errors.usernameOrEmail && (
-                <span role="alert" className="auth-field-error">
-                  {errors.usernameOrEmail.message}
-                </span>
-              )}
-            </div>
-
-            <div className="auth-field">
-              <div className="auth-label-row">
-                <label htmlFor="password">Password</label>
-
-              </div>
-              <input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                {...register("password", {
-                  required: "Password is required",
-                })}
-              />
-              {errors.password && (
-                <span role="alert" className="auth-field-error">{errors.password.message}</span>
-              )}
-            </div>
-
-            {serverError && (
-              <div className="auth-error" role="alert">
-                <span className="auth-error-dot" />
-                {serverError}
-              </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+          <div className="auth-field">
+            <label htmlFor="usernameOrEmail">Username or email</label>
+            <input
+              id="usernameOrEmail"
+              autoComplete="username"
+              placeholder="you@example.com"
+              {...register("usernameOrEmail", {
+                required: "Username or email is required",
+              })}
+            />
+            {errors.usernameOrEmail && (
+              <span role="alert" className="auth-field-error">
+                {errors.usernameOrEmail.message}
+              </span>
             )}
+          </div>
 
-            <button
-              className="auth-submit"
-              type="submit"
-              disabled={isSubmitting || isLoggingIn}
-            >
-              <span>{isLoggingIn ? "Opening workspace" : "Sign in"}</span>
-              {isLoggingIn ? (
-                <LoaderCircle size={18} className="auth-spin" />
-              ) : (
-                <ArrowRight size={18} />
-              )}
-            </button>
-          </form>
+          <div className="auth-field">
+            <div className="auth-label-row">
+              <label htmlFor="password">Password</label>
+
+            </div>
+            <input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              {...register("password", {
+                required: "Password is required",
+              })}
+            />
+            {errors.password && (
+              <span role="alert" className="auth-field-error">{errors.password.message}</span>
+            )}
+          </div>
+
+          {serverError && (
+            <div className="auth-error" role="alert">
+              <span className="auth-error-dot" />
+              {serverError}
+            </div>
+          )}
+
+          <button
+            className="auth-submit"
+            type="submit"
+            disabled={isSubmitting || isLoggingIn}
+          >
+            <span>{isLoggingIn ? "Opening workspace" : "Sign in"}</span>
+            {isLoggingIn ? (
+              <LoaderCircle size={18} className="auth-spin" />
+            ) : (
+              <ArrowRight size={18} />
+            )}
+          </button>
+        </form>
       </section>
     </main>
   );

@@ -4,7 +4,7 @@ import type { ApiResponse, PagedApiResponse } from "../../types/api";
 export type InvoiceStatus =
   | "DRAFT"
   | "ISSUED"
-  | "PARTIALLYPAID"
+  | "PARTIALLY_PAID"
   | "PAID"
   | "VOID"
   | "OVERDUE";
@@ -58,7 +58,7 @@ export type CreateInvoiceInput = {
   }>;
 };
 
-export type PaymentMethod = "CASH" | "CARD" | "BANKTRANSFER" | "INSURANCE" | "OTHER";
+export type PaymentMethod = "CASH" | "CARD" | "BANK_TRANSFER" | "INSURANCE" | "OTHER";
 export type PaymentStatus = "RECORDED" | "VOIDED";
 
 export type Payment = {

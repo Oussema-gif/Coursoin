@@ -5,9 +5,9 @@ export type LaboratoryPriority = "ROUTINE" | "URGENT" | "STAT";
 
 export type LaboratoryRequestStatus =
   | "REQUESTED"
-  | "SAMPLECOLLECTED"
-  | "INPROGRESS"
-  | "RESULTREADY"
+  | "SAMPLE_COLLECTED"
+  | "IN_PROGRESS"
+  | "RESULT_READY"
   | "RELEASED"
   | "CANCELLED";
 

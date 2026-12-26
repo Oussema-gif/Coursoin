@@ -55,10 +55,33 @@ export function AppShell() {
   const [theme, setThemeState] = useState<Theme>(() => getStoredTheme());
 
   useEffect(() => {
+    if (!paletteOpen && !mobileOpen) return;
+    const previous = document.activeElement;
+    const dialog = document.querySelector<HTMLElement>(paletteOpen ? ".command-palette" : ".mobile-nav");
+    const items = () => Array.from(dialog?.querySelectorAll<HTMLElement>("input,button,a") ?? []);
+    items()[0]?.focus();
+    function contain(event: KeyboardEvent) {
+      if (event.key !== "Tab") return;
+      const nodes = items();
+      const first = nodes[0], last = nodes[nodes.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+    document.addEventListener("keydown", contain);
+    return () => {
+      document.removeEventListener("keydown", contain);
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [mobileOpen, paletteOpen]);
+
+  useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       const isCommand = event.metaKey || event.ctrlKey;
       if (isCommand && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        setMobileOpen(false);
         setPaletteOpen((open) => !open);
       }
       if (event.key === "Escape") {
@@ -225,7 +248,7 @@ export function AppShell() {
             <section className="command-palette" role="dialog" aria-modal="true" aria-label="Command palette" onMouseDown={(event) => event.stopPropagation()}>
               <div className="command-palette-head">
                 <Search size={18} />
-                <input aria-label="Find a workspace" onKeyDown={e => { if (e.key === "Enter" && filteredNavigation[0]) go(filteredNavigation[0].path); }} autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Jump to a workspace..." />
+                <input aria-label="Find a workspace" onKeyDown={e => { if (e.key === "Enter" && filteredNavigation[0]) go(filteredNavigation[0].path); }} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Jump to a workspace..." />
                 <button className="icon-button" type="button" onClick={() => setPaletteOpen(false)} aria-label="Close">
                   <X size={17} />
                 </button>
@@ -254,7 +277,7 @@ export function AppShell() {
 
         {mobileOpen && (
           <div className="mobile-nav-overlay" onMouseDown={() => setMobileOpen(false)}>
-            <aside className="mobile-nav" onMouseDown={(event) => event.stopPropagation()}>
+            <aside role="dialog" aria-label="Navigation" aria-modal="true" className="mobile-nav" onMouseDown={(event) => event.stopPropagation()}>
               <div className="mobile-nav-head">
                 <div className="app-command-brand">
                   <img src="/favicon.svg" width="32" alt="" />

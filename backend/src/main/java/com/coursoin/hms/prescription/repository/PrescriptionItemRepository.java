@@ -11,4 +11,5 @@ public interface PrescriptionItemRepository
     List<PrescriptionItem>
     findAllByPrescriptionIdOrderByIdAsc(
             Long prescriptionId);
+    List<PrescriptionItem> findAllByPrescriptionIdInOrderByIdAsc(List<Long> ids);
 }

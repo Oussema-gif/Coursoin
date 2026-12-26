@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ baseURL: "http://127.0.0.1:" + (process.env.WEB_PORT || "8180") });
+test.use({ timezoneId: "UTC", baseURL: "http://127.0.0.1:" + (process.env.WEB_PORT || "8180") });
 
 test("login validates both fields and reports a rejected login", async ({ page }) => {
   await page.goto("/login");
@@ -53,4 +53,35 @@ test("session survives reload and keyboard search opens the patient directory", 
   await page.getByRole("button",{name:"Sign out"}).last().click();
   await expect(page.getByLabel("Password")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test("booking conflict is explained, a free slot can be booked and a paid invoice opened", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Username or email").fill("admin");
+  await page.getByLabel("Password").fill(process.env.ADMIN_PASSWORD!);
+  await page.keyboard.press("Enter");
+  await page.getByRole("link", {name:"Schedule appointment"}).click();
+  await page.getByLabel("Find patient").fill("Smoke");
+  await page.getByRole("button", {name:/Smoke Patient/}).first().click();
+  await page.getByRole("combobox").selectOption("1");
+  const monday = new Date();
+  monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
+  const day = monday.toISOString().slice(0,10);
+  const schedule = async (hour: string) => {
+    await page.getByLabel("Scheduled start").fill(day + "T" + hour + ":00");
+    await page.getByLabel("Scheduled end").fill(day + "T" + hour + ":30");
+    await page.getByLabel("Reason").fill("Synthetic follow-up");
+    await page.getByRole("button", { name:"Schedule appointment" }).click();
+  };
+  await schedule("10");
+  await expect(page.getByRole("alert")).toContainText("overlapping");
+  await schedule("11");
+  await page.getByLabel("Appointment date").fill(day);
+  await expect(page.getByText("Synthetic follow-up")).toBeVisible();
+  await page.getByRole("link", {name:"Invoices",exact:true}).click();
+  await page.getByLabel("Search billing patients").fill("Smoke");
+  await page.getByRole("button",{name:/Smoke Patient/}).first().click();
+  await page.getByRole("button",{name:/PAID/}).first().click();
+  await expect(page.getByRole("button",{name:"Print invoice"})).toBeVisible();
+  await expect(page.getByText(/Paid 50 USD/)).toBeVisible();
 });

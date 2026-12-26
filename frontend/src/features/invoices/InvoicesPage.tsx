@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Search, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -11,36 +11,13 @@ export function InvoicesPage() {
   const [selectedPatient, setSelectedPatient] =
     useState<Patient | null>(null);
 
+  const term = search.trim();
   const patientsQuery = useQuery({
-    queryKey: ["invoice-patient-lookup"],
-    queryFn: () => getPatients(0, 100),
+    queryKey: ["invoice-patient-lookup", term],
+    queryFn: () => getPatients(0, 20, term),
+    enabled: !!term,
   });
-
-  const patients = useMemo(
-    () => patientsQuery.data?.data ?? [],
-    [patientsQuery.data?.data],
-  );
-
-  const filteredPatients = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-
-    if (!normalized) {
-      return [];
-    }
-
-    return patients.filter((patient) =>
-      [
-        patient.firstName,
-        patient.lastName,
-        patient.medicalRecordNumber,
-        patient.email ?? "",
-        patient.phoneNumber ?? "",
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalized),
-    );
-  }, [patients, search]);
+  const filteredPatients = patientsQuery.data?.data ?? [];
 
   function selectPatient(patient: Patient) {
     setSelectedPatient(patient);
@@ -73,6 +50,8 @@ export function InvoicesPage() {
           </small>
         </div>
 
+        {patientsQuery.isError && <p role="alert">Could not load patients.</p>}
+        {patientsQuery.isLoading && <p role="status">Searching…</p>}
         {selectedPatient ? (
           <div className="lookup-selected">
             <div className="lookup-avatar">
@@ -111,6 +90,7 @@ export function InvoicesPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
+              aria-label="Search billing patients"
               placeholder="Search patient by name, MRN, email, or phone..."
               autoComplete="off"
             />
@@ -154,7 +134,7 @@ export function InvoicesPage() {
 
         {!selectedPatient &&
           search.trim() &&
-          !patientsQuery.isLoading &&
+          patientsQuery.isSuccess &&
           filteredPatients.length === 0 && (
             <div className="lookup-empty">
               No patient matches "{search}".

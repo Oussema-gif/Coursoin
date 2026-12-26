@@ -82,6 +82,7 @@ async function refreshAccessToken(): Promise<string> {
     );
   }
 
+  if (getRefreshToken() !== refreshToken) throw new Error("Session changed");
   updateAccessToken(accessToken);
 
   localStorage.setItem(
@@ -90,6 +91,13 @@ async function refreshAccessToken(): Promise<string> {
   );
 
   return accessToken;
+}
+
+export function refreshSession() {
+  refreshPromise ??= refreshAccessToken().finally(() => {
+    refreshPromise = null;
+  });
+  return refreshPromise;
 }
 
 apiClient.interceptors.request.use(
@@ -142,12 +150,7 @@ apiClient.interceptors.response.use(
        * Only one refresh request is allowed to run.
        * All other requests wait for that same promise.
        */
-      refreshPromise ??= refreshAccessToken().finally(() => {
-        refreshPromise = null;
-      });
-
-      const newAccessToken =
-        await refreshPromise;
+      const newAccessToken = await refreshSession();
 
       originalRequest.headers.Authorization =
         `Bearer ${newAccessToken}`;

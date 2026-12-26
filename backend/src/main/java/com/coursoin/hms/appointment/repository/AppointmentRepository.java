@@ -13,6 +13,8 @@ import java.util.Collection;
 
 public interface AppointmentRepository
         extends JpaRepository<Appointment, Long> {
+    boolean existsByIdAndPatientId(Long id, Long patientId);
+
     Page<Appointment> findByScheduledStartAtGreaterThanEqualAndScheduledStartAtLessThan(
             Instant start, Instant end, Pageable pageable);
 

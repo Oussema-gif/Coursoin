@@ -578,8 +578,8 @@ function FormField({
   children: ReactNode;
 }) {
   return (
-    <div className="field">
-      <label>{label}</label>
+    <label className="field">
+      <span>{label}</span>
 
       {children}
 
@@ -588,6 +588,6 @@ function FormField({
           {error}
         </span>
       )}
-    </div>
+    </label>
   );
 }

@@ -1,5 +1,7 @@
 package com.coursoin.hms.prescription.service;
- 
+import com.coursoin.hms.appointment.repository.AppointmentRepository;
+import com.coursoin.hms.medicalrecord.repository.MedicalRecordRepository;
+
 import com.coursoin.hms.audit.repository.AuditLogRepository;
 
 import com.coursoin.hms.exception.ResourceNotFoundException;
@@ -31,6 +33,8 @@ import java.util.List;
 @Service
 @Transactional
 public class PrescriptionService {
+    private final AppointmentRepository appointments;
+    private final MedicalRecordRepository records;
     private final AuditLogRepository audit;
 
     private final PrescriptionRepository prescriptionRepository;
@@ -40,6 +44,8 @@ public class PrescriptionService {
     private final StockMovementRepository movementRepository;
 
     public PrescriptionService(
+            AppointmentRepository appointments,
+            MedicalRecordRepository records,
             AuditLogRepository audit,
             PrescriptionRepository prescriptionRepository,
             PrescriptionItemRepository itemRepository,
@@ -47,6 +53,8 @@ public class PrescriptionService {
             InventoryBatchRepository batchRepository,
             StockMovementRepository movementRepository) {
 
+        this.appointments = appointments;
+        this.records = records;
         this.audit = audit;
         this.prescriptionRepository = prescriptionRepository;
         this.itemRepository = itemRepository;
@@ -58,6 +66,13 @@ public class PrescriptionService {
     public PrescriptionResponse create(
             CreatePrescriptionRequest input,
             Long actorUserId) {
+
+        if (input.appointmentId() != null && !appointments.existsByIdAndPatientId(input.appointmentId(), input.patientId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Appointment does not belong to this patient");
+        }
+        if (input.medicalRecordId() != null && !records.existsByIdAndPatientId(input.medicalRecordId(), input.patientId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Record does not belong to this patient");
+        }
 
         for (CreatePrescriptionRequest.Item inputItem
                 : input.items()) {
@@ -175,6 +190,11 @@ public class PrescriptionService {
                                 prescriptionId));
     }
 
+    private static class ExpiredPrescription extends ResponseStatusException {
+        ExpiredPrescription() { super(HttpStatus.BAD_REQUEST, "Prescription has expired"); }
+    }
+
+    @Transactional(noRollbackFor = ExpiredPrescription.class)
     public PrescriptionResponse dispense(
             Long prescriptionId,
             Long actorUserId) {
@@ -197,9 +217,8 @@ public class PrescriptionService {
                     PrescriptionStatus.EXPIRED);
             prescription.setUpdatedByUserId(actorUserId);
             prescriptionRepository.save(prescription);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Prescription has expired");
+            audit.record(actorUserId, "PRESCRIPTION_EXPIRED", "prescription", prescriptionId);
+            throw new ExpiredPrescription();
         }
         List<PrescriptionItem> items =
                 itemRepository
@@ -250,14 +269,13 @@ public class PrescriptionService {
             Long patientId,
             Pageable pageable) {
 
-        return prescriptionRepository
-                .findAllByPatientId(patientId, pageable)
-                .map(prescription ->
-                        toResponse(
-                                prescription,
-                                itemRepository
-                                        .findAllByPrescriptionIdOrderByIdAsc(
-                                                prescription.getId())));
+        var page = prescriptionRepository.findAllByPatientId(patientId, pageable);
+        if (page.isEmpty()) return new org.springframework.data.domain.PageImpl<>(List.of(), pageable, page.getTotalElements());
+
+        var ids = page.stream().map(Prescription::getId).toList();
+        var items = itemRepository.findAllByPrescriptionIdInOrderByIdAsc(ids).stream()
+                .collect(java.util.stream.Collectors.groupingBy(PrescriptionItem::getPrescriptionId));
+        return page.map(entry -> toResponse(entry, items.getOrDefault(entry.getId(), List.of())));
     }
 
     private void dispenseItem(

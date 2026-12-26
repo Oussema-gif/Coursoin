@@ -482,12 +482,12 @@ function Field({
   wide = false,
 }: FieldProps) {
   return (
-    <div
+    <label
       className={`field patient-form-field ${
         wide ? "patient-form-field-wide" : ""
       }`}
     >
-      <label>{label}</label>
+      <span>{label}</span>
 
       {input}
 
@@ -496,6 +496,6 @@ function Field({
           {error}
         </span>
       )}
-    </div>
+    </label>
   );
 }

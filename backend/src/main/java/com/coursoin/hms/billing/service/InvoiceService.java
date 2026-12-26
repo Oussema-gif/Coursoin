@@ -1,4 +1,5 @@
 package com.coursoin.hms.billing.service;
+import com.coursoin.hms.appointment.repository.AppointmentRepository;
 
 import com.coursoin.hms.billing.domain.Invoice;
 import com.coursoin.hms.billing.domain.InvoiceLineItem;
@@ -25,13 +26,16 @@ import java.util.UUID;
 @Transactional
 public class InvoiceService {
 
+    private final AppointmentRepository appointments;
     private final InvoiceRepository invoiceRepository;
     private final InvoiceLineItemRepository lineItemRepository;
 
     public InvoiceService(
+            AppointmentRepository appointments,
             InvoiceRepository invoiceRepository,
             InvoiceLineItemRepository lineItemRepository) {
 
+        this.appointments = appointments;
         this.invoiceRepository = invoiceRepository;
         this.lineItemRepository = lineItemRepository;
     }
@@ -40,6 +44,9 @@ public class InvoiceService {
             CreateInvoiceRequest input,
             Long actorUserId) {
 
+        if (input.appointmentId() != null && !appointments.existsByIdAndPatientId(input.appointmentId(), input.patientId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Appointment does not belong to this patient");
+        }
         Invoice invoice = Invoice.create();
 
         invoice.setInvoiceNumber(generateInvoiceNumber());
@@ -160,14 +167,13 @@ public class InvoiceService {
             Long patientId,
             Pageable pageable) {
 
-        return invoiceRepository
-                .findAllByPatientId(patientId, pageable)
-                .map(invoice ->
-                        toResponse(
-                                invoice,
-                                lineItemRepository
-                                        .findAllByInvoiceIdOrderByLineNumberAsc(
-                                                invoice.getId())));
+        var page = invoiceRepository.findAllByPatientId(patientId, pageable);
+        if (page.isEmpty()) return new org.springframework.data.domain.PageImpl<>(List.of(), pageable, page.getTotalElements());
+
+        var ids = page.stream().map(Invoice::getId).toList();
+        var items = lineItemRepository.findAllByInvoiceIdInOrderByLineNumberAsc(ids).stream()
+                .collect(java.util.stream.Collectors.groupingBy(InvoiceLineItem::getInvoiceId));
+        return page.map(entry -> toResponse(entry, items.getOrDefault(entry.getId(), List.of())));
     }
 
     private InvoiceLineItem createLine(

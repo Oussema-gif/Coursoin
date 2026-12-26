@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import {
   CreditCard,
@@ -49,7 +50,7 @@ const emptyLine: LineDraft = {
 const paymentMethods: PaymentMethod[] = [
   "CASH",
   "CARD",
-  "BANKTRANSFER",
+  "BANK_TRANSFER",
   "INSURANCE",
   "OTHER",
 ];
@@ -778,6 +779,25 @@ export function InvoicesPanel({
         {selectedInvoice && (
           <div className="clinical-selected-detail invoice-print">
             <h3>Coursoin · Invoice {selectedInvoice.invoiceNumber}</h3>
+            <p>Patient #{patientId} · Issued {selectedInvoice.issueDate} · Paid {selectedInvoice.paidAmount} {selectedInvoice.currencyCode}</p>
+            {createPortal(
+              <article className="receipt-paper">
+                <h1>Coursoin</h1>
+                <h2>Invoice {selectedInvoice.invoiceNumber}</h2>
+                <p>Patient #{patientId} · {selectedInvoice.issueDate} · {selectedInvoice.status}</p>
+                {selectedInvoice.dueDate && <p>Due {selectedInvoice.dueDate}</p>}
+                <table>
+                  <thead><tr><th>Service</th><th>Qty</th><th>Unit price</th><th>Discount</th><th>Tax</th><th>Total</th></tr></thead>
+                  <tbody>{selectedInvoice.lines.map(line =>
+                    <tr key={line.id}><td>{line.description}</td><td>{line.quantity}</td>
+                      <td>{line.unitPrice}</td><td>{line.discountAmount}</td><td>{line.taxAmount}</td>
+                      <td>{line.lineTotalAmount}</td></tr>
+                  )}</tbody>
+                </table>
+                <p>Total {selectedInvoice.totalAmount} {selectedInvoice.currencyCode}</p>
+                <p>Payments {selectedInvoice.paidAmount} {selectedInvoice.currencyCode}</p>
+                <strong>Balance {selectedInvoice.balanceAmount} {selectedInvoice.currencyCode}</strong>
+              </article>, document.body)}
             <button className="app-button" type="button" onClick={() => window.print()}>Print invoice</button>
             <div className="billing-summary">
               <div>
@@ -900,7 +920,8 @@ export function InvoicesPanel({
 
             {[
               "ISSUED",
-              "PARTIALLYPAID",
+              "PARTIALLY_PAID",
+              "OVERDUE",
             ].includes(
               selectedInvoice.status,
             ) && (

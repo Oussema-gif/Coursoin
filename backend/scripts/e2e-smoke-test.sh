@@ -470,8 +470,8 @@ PAYMENT_RESPONSE="$(curl -sS \
   -H "Content-Type: application/json" \
   -d "{
     \"invoiceId\": $INVOICE_ID,
-    \"amount\": 50,
-    \"paymentMethod\": \"CASH\",
+    \"amount\": 20,
+    \"paymentMethod\": \"BANK_TRANSFER\",
     \"paymentReference\": \"SMOKE-$STAMP\"
   }")"
 
@@ -481,6 +481,16 @@ log_ok "Record payment → ID $PAYMENT_ID"
 
 
 # ------------------------------------------------------
+partial=$(request GET "/invoices/$INVOICE_ID" | sed '$d')
+jq -e '.data.status == "PARTIALLY_PAID" and .data.balanceAmount == 30' <<<"$partial" >/dev/null
+log_ok "Bank transfer left the expected balance"
+payment=$(jq -nc --argjson invoice "$INVOICE_ID" '{invoiceId:$invoice, amount:30, paymentMethod:"CASH"}')
+settlement=$(request POST /payments "$payment" | sed '$d')
+require_json_id Settlement "$settlement" >/dev/null
+expect_status 400 POST /payments "$payment"
+expect_status 200 GET "/prescriptions/patient/$PATIENT_ID"
+expect_status 200 GET "/invoices/patient/$PATIENT_ID"
+
 # 17. VERIFY CREATED RESOURCES
 # ------------------------------------------------------
 

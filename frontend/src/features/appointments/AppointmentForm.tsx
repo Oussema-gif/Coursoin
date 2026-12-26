@@ -1,5 +1,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { getPatients } from "../patients/api";
+import { getDoctors } from "../doctors/api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
@@ -90,6 +93,17 @@ export function AppointmentForm() {
     },
   });
 
+  const [name, setName] = useState("");
+  const patients = useQuery({
+    queryKey: ["schedule-patients", name],
+    queryFn: () => getPatients(0, 10, name.trim()),
+    enabled: name.trim().length > 1,
+  });
+  const doctors = useQuery({
+    queryKey: ["schedule-doctors"],
+    queryFn: () => getDoctors(0, 100),
+  });
+
   const mutation = useMutation({
     mutationFn: (values: AppointmentFormValues) =>
       createAppointment({
@@ -120,7 +134,7 @@ export function AppointmentForm() {
       <div className="page-header">
         <div>
           <h2>Schedule appointment</h2>
-          <p>Create a consultation for a patient and doctor.</p>
+          <p>Enter times in your local time zone. The schedule uses UTC.</p>
         </div>
       </div>
 
@@ -131,6 +145,31 @@ export function AppointmentForm() {
         )}
       >
         <div className="card-grid">
+          <label className="field">
+            Find patient by name or MRN
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Enter at least two characters" />
+          </label>
+          <label className="field">
+            Select a doctor or enter IDs below
+            <select value="" onChange={e => {
+              const doctor = doctors.data?.data.find(d => d.id === Number(e.target.value));
+              if (doctor) {
+                form.setValue("doctorId", doctor.id);
+                form.setValue("departmentId", doctor.departmentId);
+              }
+            }}>
+              <option value="">Choose from the first 100 doctors</option>
+              {doctors.data?.data.map(d => <option key={d.id} value={d.id}>{d.firstName} {d.lastName} · {d.specialty} #{d.id}</option>)}
+            </select>
+          </label>
+          {patients.isSuccess && <div className="field-wide">
+            {patients.data.data.length === 0 && <p>No matches</p>}
+            {patients.data.data.map(patient => <button className="app-button" type="button" key={patient.id}
+              onClick={() => { form.setValue("patientId", patient.id); setName(""); }}>
+              {patient.firstName} {patient.lastName} · {patient.medicalRecordNumber}
+            </button>)}
+          </div>}
+          {(patients.isError || doctors.isError) && <p role="alert">Lookup unavailable. Enter the IDs below.</p>}
           <Field
             label="Patient ID"
             error={form.formState.errors.patientId?.message}
@@ -248,20 +287,20 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="field">
-      <label>{label}</label>
+    <label className="field">
+      <span>{label}</span>
       {children}
       {error && (
         <span className="helper-text">{error}</span>
       )}
-    </div>
+    </label>
   );
 }
 
 function getApiErrorMessage(error: unknown): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
-    if (Array.isArray(data?.fieldErrors)) {
+    if (Array.isArray(data?.fieldErrors) && data.fieldErrors.length) {
       return data.fieldErrors
         .map(
           (item: { field: string; message: string }) =>
