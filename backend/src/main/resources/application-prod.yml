@@ -7,7 +7,6 @@ spring:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
-    driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: ${DATABASE_POOL_MAX_SIZE:20}
       minimum-idle: ${DATABASE_POOL_MIN_IDLE:5}
@@ -58,7 +57,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -87,7 +86,7 @@ app:
     secure-cookies: ${SECURE_COOKIES:true}
     jwt:
       secret: ${JWT_SECRET}
-      issuer: ${JWT_ISSUER:medcore-hms}
+      issuer: ${JWT_ISSUER:coursoin}
       access-expiration: ${JWT_ACCESS_EXPIRATION:PT15M}
       refresh-expiration: ${JWT_REFRESH_EXPIRATION:P30D}
 
@@ -102,7 +101,7 @@ app:
 logging:
   level:
     root: ${LOG_LEVEL_ROOT:WARN}
-    com.medcore.hms: ${LOG_LEVEL_APPLICATION:INFO}
+    com.coursoin.hms: ${LOG_LEVEL_APPLICATION:INFO}
     org.springframework.security: ${LOG_LEVEL_SECURITY:WARN}
     org.hibernate.SQL: ${LOG_LEVEL_HIBERNATE_SQL:WARN}
     org.hibernate.orm.jdbc.bind: ${LOG_LEVEL_HIBERNATE_BIND:WARN}

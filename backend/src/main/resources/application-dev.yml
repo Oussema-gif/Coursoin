@@ -5,9 +5,8 @@ spring:
 
   datasource:
     url: ${DEV_DATABASE_URL:${DATABASE_URL:jdbc:postgresql://localhost:5432/medcore_hms}}
-    username: ${DEV_DATABASE_USERNAME:${DATABASE_USERNAME:medcore}}
-    password: ${DEV_DATABASE_PASSWORD:${DATABASE_PASSWORD:medcore}}
-    driver-class-name: org.postgresql.Driver
+    username: ${DEV_DATABASE_USERNAME:${DATABASE_USERNAME:coursoin}}
+    password: ${DEV_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
 
   jpa:
     properties:
@@ -20,7 +19,7 @@ spring:
   flyway:
     enabled: true
     validate-on-migrate: true
-    clean-disabled: false
+    clean-disabled: true
 
 server:
   error:
@@ -47,7 +46,7 @@ app:
     secure-cookies: ${DEV_SECURE_COOKIES:false}
     jwt:
       secret: ${DEV_JWT_SECRET:${JWT_SECRET}}
-      issuer: ${DEV_JWT_ISSUER:${JWT_ISSUER:medcore-hms-dev}}
+      issuer: ${DEV_JWT_ISSUER:${JWT_ISSUER:coursoin-dev}}
       access-expiration: ${DEV_JWT_ACCESS_EXPIRATION:${JWT_ACCESS_EXPIRATION:PT15M}}
       refresh-expiration: ${DEV_JWT_REFRESH_EXPIRATION:${JWT_REFRESH_EXPIRATION:P30D}}
 
@@ -61,7 +60,7 @@ app:
 
 logging:
   level:
-    com.medcore.hms: ${DEV_LOG_LEVEL_APPLICATION:DEBUG}
+    com.coursoin.hms: ${DEV_LOG_LEVEL_APPLICATION:DEBUG}
     org.springframework.security: ${DEV_LOG_LEVEL_SECURITY:INFO}
     org.hibernate.SQL: ${DEV_LOG_LEVEL_HIBERNATE_SQL:WARN}
     org.hibernate.orm.jdbc.bind: ${DEV_LOG_LEVEL_HIBERNATE_BIND:WARN}

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 
-set -u
+set -euo pipefail
+: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD for the local demo}"
+DAY=$(date -u -d "next monday" +%F)
+EXPIRY=$(date -u -d "+30 days" +%F)
+DOCTOR_PASSWORD=$(openssl rand -hex 18)
 
-BASE_URL="http://localhost:8080/api/v1"
+BASE_URL="http://127.0.0.1:${WEB_PORT:-8180}/api/v1"
 
 PASS=0
 FAIL=0
@@ -28,6 +32,7 @@ require_json_id() {
   id="$(echo "$response" | jq -r '.data.id // empty')"
 
   if [[ -z "$id" ]]; then
+    exec >&2
     echo "✗ $name did not return data.id"
     echo "$response" | jq . 2>/dev/null || echo "$response"
     exit 1
@@ -60,7 +65,7 @@ request() {
 
 echo
 echo "======================================================"
-echo "              MEDCORE HMS E2E SMOKE TEST"
+echo "              Coursoin E2E SMOKE TEST"
 echo "======================================================"
 echo
 
@@ -71,11 +76,7 @@ echo
 LOGIN_RESPONSE="$(curl -sS \
   -X POST "$BASE_URL/auth/login" \
   -H "Content-Type: application/json" \
-  -d '{
-    "usernameOrEmail": "admin",
-    "password": "medcore12"
-  }')"
-
+  -d "$(jq -nc --arg pw "$ADMIN_PASSWORD" '{usernameOrEmail:"admin",password:$pw}')")"
 TOKEN="$(echo "$LOGIN_RESPONSE" | jq -r '.tokens.accessToken // empty')"
 
 if [[ -z "$TOKEN" ]]; then
@@ -94,7 +95,7 @@ log_ok "Authentication"
 STAMP="$(date +%s)"
 
 DOCTOR_USERNAME="smoketest_doctor_${STAMP}"
-DOCTOR_EMAIL="smoketest.doctor.${STAMP}@medcore.local"
+DOCTOR_EMAIL="smoketest.doctor.${STAMP}@example.invalid"
 
 USER_RESPONSE="$(curl -sS \
   -X POST "$BASE_URL/users" \
@@ -104,7 +105,7 @@ USER_RESPONSE="$(curl -sS \
     \"username\": \"$DOCTOR_USERNAME\",
     \"displayName\": \"Smoke Test Doctor\",
     \"email\": \"$DOCTOR_EMAIL\",
-    \"password\": \"medcore123\",
+    \"password\": \"$DOCTOR_PASSWORD\",
     \"role\": \"DOCTOR\"
   }")"
 
@@ -129,9 +130,9 @@ PATIENT_RESPONSE="$(curl -sS \
     \"lastName\": \"Patient\",
     \"dateOfBirth\": \"1995-05-15\",
     \"sex\": \"OTHER\",
-    \"email\": \"smoke.patient.${STAMP}@medcore.local\",
+    \"email\": \"smoke.patient.${STAMP}@example.invalid\",
     \"phoneNumber\": \"+21670000000\",
-    \"addressLine1\": \"MedCore Test Street\",
+    \"addressLine1\": \"Coursoin Test Street\",
     \"city\": \"Monastir\",
     \"state\": \"Monastir\",
     \"postalCode\": \"5000\",
@@ -176,7 +177,7 @@ log_ok "Create doctor → ID $DOCTOR_ID"
 
 # ------------------------------------------------------
 # 5. CREATE DOCTOR AVAILABILITY
-# Monday 2026-08-17, 09:00 → 17:00 UTC
+# Monday ${DAY}, 09:00 → 17:00 UTC
 # ------------------------------------------------------
 
 AVAILABILITY_RESPONSE="$(curl -sS \
@@ -188,7 +189,7 @@ AVAILABILITY_RESPONSE="$(curl -sS \
     \"dayOfWeek\": 1,
     \"startTime\": \"09:00:00\",
     \"endTime\": \"17:00:00\",
-    \"effectiveFrom\": \"2026-08-17\",
+    \"effectiveFrom\": \"${DAY}\",
     \"effectiveUntil\": null
   }")"
 
@@ -199,7 +200,7 @@ log_ok "Create doctor availability → ID $AVAILABILITY_ID"
 
 # ------------------------------------------------------
 # 6. CREATE APPOINTMENT
-# Monday 2026-08-17, 10:00 → 10:30 UTC
+# Monday ${DAY}, 10:00 → 10:30 UTC
 # ------------------------------------------------------
 
 APPOINTMENT_RESPONSE="$(curl -sS \
@@ -210,15 +211,23 @@ APPOINTMENT_RESPONSE="$(curl -sS \
     \"patientId\": $PATIENT_ID,
     \"doctorId\": $DOCTOR_ID,
     \"departmentId\": 1,
-    \"scheduledStartAt\": \"2026-08-17T10:00:00Z\",
-    \"scheduledEndAt\": \"2026-08-17T10:30:00Z\",
+    \"scheduledStartAt\": \"${DAY}T10:00:00Z\",
+    \"scheduledEndAt\": \"${DAY}T10:30:00Z\",
     \"reason\": \"Smoke test consultation\",
-    \"schedulingNotes\": \"Automated MedCore E2E test\"
+    \"schedulingNotes\": \"Automated Coursoin E2E test\"
   }")"
 
 APPOINTMENT_ID="$(require_json_id "Appointment" "$APPOINTMENT_RESPONSE")"
 
 log_ok "Create appointment → ID $APPOINTMENT_ID"
+expect_status() {
+  local expected=$1 actual
+  shift
+  actual=$(request "$@" | tail -1)
+  [[ "$actual" == "$expected" ]] || { echo "$2 expected $expected, received $actual"; exit 1; }
+  log_ok "$2 returned $actual"
+}
+expect_status 409 POST /appointments "$(jq -nc --argjson patient "$PATIENT_ID" --argjson doctor "$DOCTOR_ID" --arg day "$DAY"   '{patientId:$patient,doctorId:$doctor,departmentId:1,scheduledStartAt:($day+"T10:15:00Z"),scheduledEndAt:($day+"T10:45:00Z"),reason:"Overlap"}')"
 
 
 # ------------------------------------------------------
@@ -251,9 +260,9 @@ MEDICAL_RECORD_RESPONSE="$(curl -sS \
     \"patientId\": $PATIENT_ID,
     \"doctorId\": $DOCTOR_ID,
     \"appointmentId\": $APPOINTMENT_ID,
-    \"encounterAt\": \"2026-08-17T10:00:00Z\",
+    \"encounterAt\": \"$(date -u -d "1 minute ago" +%FT%TZ)\",
     \"symptoms\": \"Automated smoke-test symptoms\",
-    \"clinicalNotes\": \"Automated MedCore end-to-end medical record test.\"
+    \"clinicalNotes\": \"Automated Coursoin end-to-end medical record test.\"
   }")"
 
 MEDICAL_RECORD_ID="$(require_json_id "Medical record" "$MEDICAL_RECORD_RESPONSE")"
@@ -271,7 +280,7 @@ VITAL_RESPONSE="$(curl -sS \
   -H "Content-Type: application/json" \
   -d "{
     \"medicalRecordId\": $MEDICAL_RECORD_ID,
-    \"recordedAt\": \"2026-08-17T10:05:00Z\",
+    \"recordedAt\": \"$(date -u -d "1 minute ago" +%FT%TZ)\",
     \"temperatureCelsius\": 36.8,
     \"systolicBp\": 120,
     \"diastolicBp\": 80,
@@ -382,7 +391,7 @@ PRESCRIPTION_RESPONSE="$(curl -sS \
     \"doctorId\": $DOCTOR_ID,
     \"appointmentId\": $APPOINTMENT_ID,
     \"medicalRecordId\": $MEDICAL_RECORD_ID,
-    \"expiresAt\": \"2026-09-17T00:00:00Z\",
+    \"expiresAt\": \"${EXPIRY}T00:00:00Z\",
     \"notes\": \"Automated smoke-test prescription\",
     \"items\": [
       {
@@ -414,7 +423,7 @@ INVOICE_RESPONSE="$(curl -sS \
     \"patientId\": $PATIENT_ID,
     \"appointmentId\": $APPOINTMENT_ID,
     \"currencyCode\": \"USD\",
-    \"dueDate\": \"2026-08-20\",
+    \"dueDate\": \"${EXPIRY}\",
     \"lines\": [
       {
         \"lineNumber\": 1,
@@ -526,6 +535,14 @@ fi
 
 
 # ------------------------------------------------------
+# Verify stock, atomic dispensing and role boundaries
+batch=$(request POST /inventory-batches "$(jq -nc --arg lot "DEMO-$STAMP" --arg expiry "$EXPIRY"   '{medicineId:1,quantity:12,unitCost:1,lotNumber:$lot,expiryDate:$expiry}')" | sed '$d')
+batch_id=$(require_json_id Batch "$batch")
+expect_status 400 POST "/inventory-batches/$batch_id/adjust" '{"quantityDelta":-13,"reason":"Overdraw"}'
+expect_status 200 POST "/prescriptions/$PRESCRIPTION_ID/dispense"
+expect_status 400 POST "/prescriptions/$PRESCRIPTION_ID/dispense"
+doctor_token=$(request POST /auth/login "$(jq -nc --arg user "$DOCTOR_USERNAME" --arg pw "$DOCTOR_PASSWORD"   '{usernameOrEmail:$user,password:$pw}')" | sed '$d' | jq -er .tokens.accessToken)
+TOKEN="$doctor_token" expect_status 403 GET "/invoices/$INVOICE_ID"
 # SUMMARY
 # ------------------------------------------------------
 
@@ -555,9 +572,9 @@ echo "  Payment      : $PAYMENT_ID"
 echo
 
 if [[ "$FAIL" -eq 0 ]]; then
-  echo "🎉 MEDCORE E2E SMOKE TEST PASSED"
+  echo "🎉 Coursoin E2E SMOKE TEST PASSED"
   exit 0
 else
-  echo "❌ MEDCORE E2E SMOKE TEST FAILED"
+  echo "❌ Coursoin E2E SMOKE TEST FAILED"
   exit 1
 fi

@@ -3,12 +3,6 @@ spring:
     activate:
       on-profile: test
 
-  datasource:
-    url: jdbc:postgresql://localhost:5432/medcore_test
-    driver-class-name: org.postgresql.Driver
-    username: medcore
-    password: medcore
-
   jpa:
     hibernate:
       ddl-auto: validate
@@ -29,12 +23,12 @@ app:
     allowed-origins: http://localhost:3000
   security:
     jwt:
-      secret: test-only-secret-with-at-least-32-bytes-012345
-      issuer: medcore-hms-test
+      secret: ${random.uuid}${random.uuid}
+      issuer: coursoin-test
       access-expiration: 15m
       refresh-expiration: 1h
 
 logging:
   level:
     root: WARN
-    com.medcore.hms: INFO
+    com.coursoin.hms: INFO

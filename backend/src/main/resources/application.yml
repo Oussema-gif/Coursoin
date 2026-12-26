@@ -1,17 +1,20 @@
 spring:
   application:
-    name: medcore-hms-backend
+    name: coursoin-backend
 
   profiles:
+    group:
+      development: dev
+      production: prod
     default: dev
 
   datasource:
     url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME}
     password: ${DATABASE_PASSWORD}
-    driver-class-name: org.postgresql.Driver
     hikari:
-      pool-name: MedCoreHikariPool
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+      pool-name: CoursoinHikariPool
       maximum-pool-size: ${DATABASE_POOL_MAX_SIZE:10}
       minimum-idle: ${DATABASE_POOL_MIN_IDLE:2}
       connection-timeout: ${DATABASE_CONNECTION_TIMEOUT_MS:30000}
@@ -76,15 +79,19 @@ springdoc:
     path: /swagger-ui.html
     enabled: ${OPENAPI_ENABLED:true}
     disable-swagger-default-url: true
-  packages-to-scan: com.medcore.hms
+  packages-to-scan: com.coursoin.hms
   paths-to-match: /api/v1/**
 
 management:
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
   endpoints:
     web:
       base-path: /actuator
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       probes:
@@ -114,7 +121,7 @@ app:
     secure-cookies: ${SECURE_COOKIES:true}
     jwt:
       secret: ${JWT_SECRET}
-      issuer: ${JWT_ISSUER:medcore-hms}
+      issuer: ${JWT_ISSUER:coursoin}
       access-expiration: ${JWT_ACCESS_EXPIRATION:PT15M}
       refresh-expiration: ${JWT_REFRESH_EXPIRATION:P30D}
 
@@ -139,9 +146,12 @@ app:
       requests-per-minute: ${PASSWORD_RESET_RATE_LIMIT_REQUESTS_PER_MINUTE:5}
 
 logging:
+  structured:
+    format:
+      console: ecs
   level:
     root: ${LOG_LEVEL_ROOT:INFO}
-    com.medcore.hms: ${LOG_LEVEL_APPLICATION:INFO}
+    com.coursoin.hms: ${LOG_LEVEL_APPLICATION:INFO}
     org.springframework.security: ${LOG_LEVEL_SECURITY:WARN}
     org.hibernate.SQL: ${LOG_LEVEL_HIBERNATE_SQL:WARN}
     org.hibernate.orm.jdbc.bind: ${LOG_LEVEL_HIBERNATE_BIND:WARN}

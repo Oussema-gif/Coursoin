@@ -44,7 +44,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus
+        include: health,info,prometheus,metrics,prometheus
   endpoint:
     health:
       show-details: never
@@ -52,4 +52,4 @@ management:
 logging:
   level:
     root: ${LOG_LEVEL_ROOT:INFO}
-    com.medcore.hms: ${LOG_LEVEL_APP:INFO}
+    com.coursoin.hms: ${LOG_LEVEL_APP:INFO}
