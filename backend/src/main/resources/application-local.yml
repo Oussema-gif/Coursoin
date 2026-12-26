@@ -4,7 +4,7 @@ spring:
       on-profile: local
 
   datasource:
-    url: ${LOCAL_DATABASE_URL:${DATABASE_URL:jdbc:postgresql://localhost:5432/medcore_hms}}
+    url: ${LOCAL_DATABASE_URL:${DATABASE_URL:jdbc:postgresql://localhost:5432/coursoin}}
     username: ${LOCAL_DATABASE_USERNAME:${DATABASE_USERNAME:coursoin}}
     password: ${LOCAL_DATABASE_PASSWORD:${DATABASE_PASSWORD}}
 

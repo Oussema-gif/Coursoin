@@ -67,11 +67,21 @@ public class PrescriptionService {
             CreatePrescriptionRequest input,
             Long actorUserId) {
 
-        if (input.appointmentId() != null && !appointments.existsByIdAndPatientId(input.appointmentId(), input.patientId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Appointment does not belong to this patient");
+        if (input.appointmentId() != null) {
+            appointments.findById(input.appointmentId())
+                    .filter(visit -> input.patientId().equals(visit.getPatientId())
+                            && input.doctorId().equals(visit.getDoctorId()))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Appointment must match the patient and prescribing doctor"));
         }
-        if (input.medicalRecordId() != null && !records.existsByIdAndPatientId(input.medicalRecordId(), input.patientId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Record does not belong to this patient");
+        if (input.medicalRecordId() != null) {
+            records.findById(input.medicalRecordId())
+                    .filter(record -> input.patientId().equals(record.getPatientId())
+                            && input.doctorId().equals(record.getDoctorId())
+                            && (input.appointmentId() == null
+                                || input.appointmentId().equals(record.getAppointmentId())))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Record must match the patient, prescribing doctor and supplied appointment"));
         }
 
         for (CreatePrescriptionRequest.Item inputItem

@@ -193,9 +193,12 @@ public class AppointmentService {
         }
 
         Instant now = clock.instant();
+        var visitDay = appointment.getScheduledStartAt().atZone(clock.getZone()).toLocalDate();
+        if (!visitDay.equals(now.atZone(clock.getZone()).toLocalDate())) {
+            throw new ConflictException("Check-in is only available on the scheduled UTC date");
+        }
         doctorRepository.lockForScheduling(appointment.getDoctorId());
-        var dayStart = appointment.getScheduledStartAt().atZone(clock.getZone())
-                .toLocalDate()
+        var dayStart = visitDay
                 .atStartOfDay(clock.getZone())
                 .toInstant();
         var dayEnd = dayStart.atZone(clock.getZone())

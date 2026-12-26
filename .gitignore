@@ -42,3 +42,7 @@ frontend/test-results/
 frontend/playwright-report/
 *.pem
 *.key
+
+# Local API response captures
+/backend/*-response.json
+/backend/security-failure.txt

@@ -235,6 +235,17 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void checkInRejectsTomorrowBeforeAssigningAQueuePosition() {
+        Appointment appointment = mock(Appointment.class);
+        when(appointment.getStatus()).thenReturn(AppointmentStatus.SCHEDULED);
+        when(appointment.getScheduledStartAt()).thenReturn(NOW.plusSeconds(86400));
+        when(appointmentRepository.findById(1L)).thenReturn(Optional.of(appointment));
+        assertThatThrownBy(() -> service.checkIn(1L, 50L))
+                .isInstanceOf(ConflictException.class).hasMessageContaining("scheduled UTC date");
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
     void checkInThrowsWhenAppointmentNotScheduled() {
         Appointment appointment = mock(Appointment.class);
         when(appointment.getStatus()).thenReturn(AppointmentStatus.CANCELLED);

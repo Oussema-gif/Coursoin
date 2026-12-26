@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MedicalRecordRepository
         extends JpaRepository<MedicalRecord, Long> {
-    boolean existsByIdAndPatientId(Long id, Long patientId);
 
     Page<MedicalRecord> findAllByPatientId(
             Long patientId,

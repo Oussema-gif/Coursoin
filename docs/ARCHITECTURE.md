@@ -25,3 +25,9 @@ Java sources live under backend/src/main/java/com/coursoin/hms. Controllers vali
 The patient workspace groups records, vital signs, diagnoses, laboratory, medication and billing. Specialties are doctor attributes. Administrators create accounts via POST /api/v1/users. Doctors have clinical access. Reception handles scheduling, stock and billing. Patient-role navigation is limited to notifications. This is a staff application.
 
 JWT access tokens expire after 15 minutes by default. The filter verifies signature, issuer, expiry and current account state. Refresh tokens are random, hashed server-side and rotated under a row lock. Logout requests revocation and clears the browser session and query cache. An existing access token can survive until expiry. Local storage of refresh tokens remains a script injection risk.
+
+## API authentication
+
+Protected requests without valid authentication return 401 and a Bearer challenge. The browser shares one refresh request among concurrent retries. Authenticated callers without permission receive 403.
+
+Login and refresh use separate fixed UTC minute counters per client address. Each allows 10 POST requests by default. Configure AUTH_RATE_LIMIT_REQUESTS_PER_MINUTE and AUTH_RATE_LIMIT_ENABLED in Compose. A full window returns 429 with Retry-After in seconds. The counters are local to one API process and reset on restart. Keep the API private behind the supplied proxy, which replaces forwarded addresses. For multiple instances enforce a shared limit at the trusted gateway. The password reset route group has a separate allowance reserved for future endpoints.

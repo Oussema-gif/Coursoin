@@ -30,11 +30,18 @@ test("session survives reload and keyboard search opens the patient directory", 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     if (process.env.CAPTURE_DIR) await page.screenshot({path:process.env.CAPTURE_DIR + "/dashboard-" + width + ".png"});
   }
+  // Drop the bearer token once and exercise the real API's 401 + retry path.
+  const refreshed = page.waitForResponse(r => r.url().endsWith("/auth/refresh") && r.ok());
+  await page.route("**/api/v1/patients?**", route => {
+    const headers = { ...route.request().headers(), authorization: "" };
+    return route.continue({ headers });
+  }, { times: 1 });
   await page.keyboard.press("Control+k");
   const search = page.getByRole("dialog").getByRole("textbox");
   await expect(search).toBeFocused();
   await search.fill("patients");
   await search.press("Enter");
+  await refreshed;
   const patients = page.getByLabel("Search patients");
   await patients.fill("no-such-synthetic-patient");
   await expect(page.getByText("No matching patient")).toBeVisible();
@@ -64,9 +71,9 @@ test("booking conflict is explained, a free slot can be booked and a paid invoic
   await page.getByLabel("Find patient").fill("Smoke");
   await page.getByRole("button", {name:/Smoke Patient/}).first().click();
   await page.getByRole("combobox").selectOption("1");
-  const monday = new Date();
-  monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
-  const day = monday.toISOString().slice(0,10);
+  const nextWeek = new Date();
+  nextWeek.setUTCDate(nextWeek.getUTCDate() + 7);
+  const day = nextWeek.toISOString().slice(0,10);
   const schedule = async (hour: string) => {
     await page.getByLabel("Scheduled start").fill(day + "T" + hour + ":00");
     await page.getByLabel("Scheduled end").fill(day + "T" + hour + ":30");

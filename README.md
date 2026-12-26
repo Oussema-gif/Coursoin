@@ -18,7 +18,7 @@
 
 Coursoin lets reception staff, clinicians and pharmacy staff work from the same outpatient record. A visit connects the appointment, clinical notes, lab results, prescription, stock movements and payments.
 
-**Version 2.0.0** · Personal software and cloud engineering project by **Oussema Rahmouni**. Use synthetic data only.
+**Version 2.0.1** · Personal software and cloud engineering project by **Oussema Rahmouni**. Use synthetic data only.
 
 ![Coursoin staff dashboard with patient counts, appointments, pending lab requests and API health](docs/screenshots/dashboard.png)
 
@@ -29,7 +29,7 @@ Coursoin lets reception staff, clinicians and pharmacy staff work from the same 
 Use Linux with Git, Bash, OpenSSL, GNU date, curl, jq and Docker Compose 2.24.4 or later. Docker builds the frontend and backend, so the demo needs no local Java or Node installation.
 
 ```bash
-git clone --branch feature/coursoin-v2 https://github.com/Oussema-gif/Coursoin.git
+git clone https://github.com/Oussema-gif/Coursoin.git
 cd Coursoin
 infrastructure/scripts/demo.sh
 ```
@@ -39,7 +39,7 @@ When the database checks pass, open [Coursoin on port 8181](http://127.0.0.1:818
 | Where to look | What to verify |
 | --- | --- |
 | **Patients** → **Smoke Patient** → **Clinical workspace** | Follow the encounter through vital signs, diagnosis, laboratory results and medication. |
-| **Appointments** | Filter by next Monday in UTC. The visit is scheduled then, so it will not appear in today's count. |
+| **Appointments** | Select today's UTC date for the consultation or seven days later for the scheduled follow-up. Check-in is available only on the scheduled UTC date. |
 | **Inventory** → **Paracetamol 500 mg tablet** | The batch started with 12 units. Two simultaneous requests tried to dispense 10 units each. Only one succeeded, leaving 2. |
 | **Invoices** → search for **Smoke** | A bank transfer of 20 USD and a cash payment of 30 USD settled a 50 USD invoice. Open the print view to check the balance. |
 
@@ -80,6 +80,8 @@ The API is a **modular monolith**. Keeping prescriptions, batches and the stock 
 | Two users book the same slot | [AppointmentService](backend/src/main/java/com/coursoin/hms/appointment/service/AppointmentService.java) locks the patient and doctor in a fixed order before checking overlapping visits. This also works when the calendar is empty. |
 | Two requests dispense the same prescription | [PrescriptionService](backend/src/main/java/com/coursoin/hms/prescription/service/PrescriptionService.java) selects unexpired lots by earliest expiry. Version checks reject competing updates and roll back their stock movements. |
 | A second payment arrives while the first is processing | [PaymentService](backend/src/main/java/com/coursoin/hms/billing/service/PaymentService.java) locks the invoice before checking its balance. It supports partial payments and rejects overpayment. |
+| A session expires during a visit | An unauthenticated request returns 401 so the browser can renew the session. A permission denial returns 403. Login and refresh each allow 10 requests per client IP per minute by default. |
+| A prescription references another visit | The patient and doctor must match the linked records. When both a clinical record and an appointment are supplied, they must refer to the same visit. |
 | A user opens a restricted URL directly | Spring Security checks the account and enforces role permissions on the server. [RoleBoundaryTest](backend/src/test/java/com/coursoin/hms/RoleBoundaryTest.java) exercises denied requests for three roles. |
 
 **Database compatibility.** New Compose installations use MySQL 8.4. Existing PostgreSQL installations keep their original Flyway history. Hibernate validates the schema at startup. Read the [upgrade guide](docs/DATABASE.md) before changing profiles or databases.
@@ -88,13 +90,13 @@ The API is a **modular monolith**. Keeping prescriptions, batches and the stock 
 
 ## Verification
 
-These are **local results for 2.0.0**. See [GitHub Actions](https://github.com/Oussema-gif/Coursoin/actions?query=branch%3Afeature%2Fcoursoin-v2) for hosted runs.
+These are **local results for 2.0.1**. See [GitHub Actions](https://github.com/Oussema-gif/Coursoin/actions?query=branch%3Amain) for hosted runs.
 
 | Check | Observed result |
 | --- | --- |
-| Java and database tests | 134 passed on MySQL 8.4 with Testcontainers and 134 passed in a separate PostgreSQL 17 run. |
-| [API scenario](backend/scripts/e2e-smoke-test.sh) and [SQL assertions](infrastructure/scripts/verify-demo.sh) | 30 API checks and 6 database assertions passed. The concurrent dispensing run returned HTTP 200 and 409, with one dispensing movement in the ledger. |
-| [Playwright](frontend/tests/workspace.spec.ts) | 3 Chromium scenarios passed, covering login errors, session renewal, keyboard navigation, patient registration, booking conflicts and invoice lookup. |
+| Java and database tests | 137 passed on MySQL 8.4 with Testcontainers and 137 passed in a separate PostgreSQL 17 run. |
+| [API scenario](backend/scripts/e2e-smoke-test.sh) and [SQL assertions](infrastructure/scripts/verify-demo.sh) | 32 API checks and 6 database assertions passed. The concurrent dispensing run returned HTTP 200 and 409, with one dispensing movement in the ledger. |
+| [Playwright](frontend/tests/workspace.spec.ts) | 3 Chromium scenarios passed, covering login errors, session renewal after a 401 and on reload, keyboard navigation, patient registration, booking conflicts and invoice lookup. |
 | Operations | A clean Compose installation started successfully. A MySQL backup was restored into a separate schema. Terraform formatting and validation passed locally. |
 
 For development checks, use Java 21, Maven, Docker and Node.js 22.

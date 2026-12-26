@@ -2,7 +2,6 @@
 
 set -euo pipefail
 : "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD for the local demo}"
-DAY=$(date -u -d "next monday" +%F)
 EXPIRY=$(date -u -d "+30 days" +%F)
 DOCTOR_PASSWORD=$(openssl rand -hex 18)
 
@@ -177,18 +176,28 @@ log_ok "Create doctor → ID $DOCTOR_ID"
 
 # ------------------------------------------------------
 # 5. CREATE DOCTOR AVAILABILITY
-# Monday ${DAY}, 09:00 → 17:00 UTC
+# Leave time for booking before the UTC date changes.
 # ------------------------------------------------------
 
+now=$(date +%s)
+if (( now % 86400 >= 86220 )); then
+  sleep "$((86401 - now % 86400))"
+  now=$(date +%s)
+fi
+DAY=$(date -u -d "@$now" +%F)
+WEEKDAY=$(date -u -d "@$now" +%u)
+START=$(date -u -d "@$((now+60))" +%FT%TZ)
+END=$(date -u -d "@$((now+120))" +%FT%TZ)
+NEXT=$(date -u -d "$DAY +7 days" +%F)
 AVAILABILITY_RESPONSE="$(curl -sS \
   -X POST "$BASE_URL/doctor-availability" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d "{
     \"doctorId\": $DOCTOR_ID,
-    \"dayOfWeek\": 1,
-    \"startTime\": \"09:00:00\",
-    \"endTime\": \"17:00:00\",
+    \"dayOfWeek\": $WEEKDAY,
+    \"startTime\": \"00:00:00\",
+    \"endTime\": \"23:59:59\",
     \"effectiveFrom\": \"${DAY}\",
     \"effectiveUntil\": null
   }")"
@@ -200,7 +209,7 @@ log_ok "Create doctor availability → ID $AVAILABILITY_ID"
 
 # ------------------------------------------------------
 # 6. CREATE APPOINTMENT
-# Monday ${DAY}, 10:00 → 10:30 UTC
+# Same-day consultation
 # ------------------------------------------------------
 
 APPOINTMENT_RESPONSE="$(curl -sS \
@@ -211,8 +220,8 @@ APPOINTMENT_RESPONSE="$(curl -sS \
     \"patientId\": $PATIENT_ID,
     \"doctorId\": $DOCTOR_ID,
     \"departmentId\": 1,
-    \"scheduledStartAt\": \"${DAY}T10:00:00Z\",
-    \"scheduledEndAt\": \"${DAY}T10:30:00Z\",
+    \"scheduledStartAt\": \"$START\",
+    \"scheduledEndAt\": \"$END\",
     \"reason\": \"Smoke test consultation\",
     \"schedulingNotes\": \"Automated Coursoin E2E test\"
   }")"
@@ -227,7 +236,12 @@ expect_status() {
   [[ "$actual" == "$expected" ]] || { echo "$2 expected $expected, received $actual"; exit 1; }
   log_ok "$2 returned $actual"
 }
-expect_status 409 POST /appointments "$(jq -nc --argjson patient "$PATIENT_ID" --argjson doctor "$DOCTOR_ID" --arg day "$DAY"   '{patientId:$patient,doctorId:$doctor,departmentId:1,scheduledStartAt:($day+"T10:15:00Z"),scheduledEndAt:($day+"T10:45:00Z"),reason:"Overlap"}')"
+TOKEN="" expect_status 401 GET /patients
+future=$(jq -nc --argjson patient "$PATIENT_ID" --argjson doctor "$DOCTOR_ID" --arg day "$NEXT" \
+  '{patientId:$patient,doctorId:$doctor,departmentId:1,scheduledStartAt:($day+"T10:00:00Z"),scheduledEndAt:($day+"T10:30:00Z"),reason:"Scheduled follow-up"}')
+future_id=$(request POST /appointments "$future" | sed '$d' | jq -er .data.id)
+expect_status 409 PATCH "/appointments/$future_id/check-in"
+expect_status 409 POST /appointments "$future"
 
 
 # ------------------------------------------------------

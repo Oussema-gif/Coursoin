@@ -34,6 +34,11 @@ public class SecurityConfig {
                 })
                 .httpBasic(httpBasic -> httpBasic.disable())
                 .formLogin(formLogin -> formLogin.disable())
+                .exceptionHandling(errors -> errors.authenticationEntryPoint(
+                        (request, response, failure) -> {
+                            response.setHeader("WWW-Authenticate", "Bearer");
+                            response.setStatus(401);
+                        }))
                 .logout(logout -> logout.disable())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(
