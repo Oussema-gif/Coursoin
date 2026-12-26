@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/vital-signs")
-@PreAuthorize("hasAnyRole('ADMINISTRATOR', 'DOCTOR', 'NURSE')")
+@PreAuthorize("hasAnyRole('ADMINISTRATOR', 'DOCTOR')")
 public class VitalSignController {
 
     private final VitalSignService vitalSignService;

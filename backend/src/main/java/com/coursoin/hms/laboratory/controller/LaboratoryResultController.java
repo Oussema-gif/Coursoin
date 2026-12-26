@@ -14,7 +14,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/laboratory-results")
-@PreAuthorize("hasAnyRole('ADMINISTRATOR', 'DOCTOR', 'NURSE')")
+@PreAuthorize("hasAnyRole('ADMINISTRATOR', 'DOCTOR')")
 public class LaboratoryResultController {
 
     private final LaboratoryResultService laboratoryResultService;

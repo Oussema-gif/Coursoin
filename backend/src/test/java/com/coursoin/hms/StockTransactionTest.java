@@ -22,6 +22,17 @@ class StockTransactionTest {
     @Autowired JdbcTemplate db;
 
     @Test
+    void failedLedgerInsertRollsBackTheBatch() {
+        var receipt = new ReceiveInventoryBatchRequest(1L, "ROLLBACK", LocalDate.now().plusDays(90),
+                BigDecimal.ONE, BigDecimal.ONE, null);
+        // Batch authors are optional, but a ledger entry requires an actor.
+        assertThatThrownBy(() -> inventory.receive(receipt, null))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(db.queryForObject("select count(*) from inventory_batch where lot_number='ROLLBACK'",
+                Integer.class)).isZero();
+    }
+
+    @Test
     void rejectedWithdrawalLeavesBalanceLedgerAndAuditIntact() {
         db.update("insert into user_account(username,email,password_hash,role) values('stock','stock@example.invalid','disabled','ADMINISTRATOR')");
         Long actor = db.queryForObject("select id from user_account where username='stock'", Long.class);

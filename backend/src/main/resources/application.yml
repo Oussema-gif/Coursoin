@@ -146,6 +146,7 @@ app:
       requests-per-minute: ${PASSWORD_RESET_RATE_LIMIT_REQUESTS_PER_MINUTE:5}
 
 logging:
+  # Database diagnostics may contain duplicate values or failing rows.
   structured:
     format:
       console: ecs
@@ -153,6 +154,7 @@ logging:
     root: ${LOG_LEVEL_ROOT:INFO}
     com.coursoin.hms: ${LOG_LEVEL_APPLICATION:INFO}
     org.springframework.security: ${LOG_LEVEL_SECURITY:WARN}
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
     org.hibernate.SQL: ${LOG_LEVEL_HIBERNATE_SQL:WARN}
     org.hibernate.orm.jdbc.bind: ${LOG_LEVEL_HIBERNATE_BIND:WARN}
     org.flywaydb: ${LOG_LEVEL_FLYWAY:INFO}
