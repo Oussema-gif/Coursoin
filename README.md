@@ -1,64 +1,117 @@
-<img src="frontend/public/favicon.svg" width="52" alt="Coursoin logo">
+<p align="center">
+  <img src="frontend/public/favicon.svg" width="64" alt="">
+</p>
 
-# Coursoin
+<h1 align="center">Coursoin</h1>
 
-Coursoin is a hospital operations application by **Oussema Rahmouni**. It follows an outpatient visit from registration and scheduling through clinical records, laboratory work, pharmacy stock and payment. This personal engineering project uses synthetic data only.
+<p align="center">
+  Hospital operations from patient registration to a paid invoice<br>
+  <strong>Java 21 · Spring Boot · React · TypeScript · MySQL</strong>
+</p>
 
-![Dashboard showing aggregate counts from the demonstration database](docs/screenshots/dashboard.png)
+<p align="center">
+  <a href="#run-the-demo">Run the demo</a> ·
+  <a href="#engineering-decisions">Engineering decisions</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#operations">Operations</a>
+</p>
 
-[Sign in](docs/screenshots/login.png) · [Patients](docs/screenshots/patients.png) · [Clinical record](docs/screenshots/clinical.png) · [Appointments](docs/screenshots/appointments.png) · [Inventory](docs/screenshots/inventory.png) · [Mobile](docs/screenshots/mobile.png)
+Coursoin lets reception staff, clinicians and pharmacy staff work from the same outpatient record. A visit connects the appointment, clinical notes, lab results, prescription, stock movements and payments.
 
-## Start locally
+**Version 2.0.0** · Personal software and cloud engineering project by **Oussema Rahmouni**. Use synthetic data only.
 
-Use Docker Engine with Compose 2.24.4 or later, Bash and OpenSSL. Start in the checkout root. The generator creates a private .env and refuses to overwrite an existing one.
+![Coursoin staff dashboard with patient counts, appointments, pending lab requests and API health](docs/screenshots/dashboard.png)
+
+[Sign in](docs/screenshots/login.png) · [Patient directory](docs/screenshots/patients.png) · [Schedule](docs/screenshots/appointments.png) · [Clinical record](docs/screenshots/clinical.png) · [Inventory](docs/screenshots/inventory.png) · [Mobile view](docs/screenshots/mobile.png)
+
+## Run the demo
+
+Use Linux with Git, Bash, OpenSSL, GNU date, curl, jq and Docker Compose 2.24.4 or later. Docker builds the frontend and backend, so the demo needs no local Java or Node installation.
+
+```bash
+git clone --branch feature/coursoin-v2 https://github.com/Oussema-gif/Coursoin.git
+cd Coursoin
+infrastructure/scripts/demo.sh
+```
+
+When the database checks pass, open [Coursoin on port 8181](http://127.0.0.1:8181). Sign in as `admin` with the value of `ADMIN_PASSWORD` in the generated `.env`. Keep that file private.
+
+| Where to look | What to verify |
+| --- | --- |
+| **Patients** → **Smoke Patient** → **Clinical workspace** | Follow the encounter through vital signs, diagnosis, laboratory results and medication. |
+| **Appointments** | Filter by next Monday in UTC. The visit is scheduled then, so it will not appear in today's count. |
+| **Inventory** → **Paracetamol 500 mg tablet** | The batch started with 12 units. Two simultaneous requests tried to dispense 10 units each. Only one succeeded, leaving 2. |
+| **Invoices** → search for **Smoke** | A bank transfer of 20 USD and a cash payment of 30 USD settled a 50 USD invoice. Open the print view to check the balance. |
+
+**Reset the demo.** Run the stop command printed by the script, then rerun it. Each run creates a separate Compose project and volume. Previous volumes remain on disk. If port 8181 is busy, use `DEMO_PORT=8182 infrastructure/scripts/demo.sh`.
+
+<details>
+<summary><strong>Start a development workspace without the sample visit</strong></summary>
+
+From the same checkout, run the following commands instead of the demo script.
 
 ```bash
 test -f .env || infrastructure/scripts/init-env.sh
 docker compose up -d --build --wait
+curl -fsS http://127.0.0.1:8180/health
 ```
 
-Open [Coursoin](http://127.0.0.1:8180) and use **admin** with ADMIN_PASSWORD from your local .env. Keep this file private. Adjust WEB_PORT if needed. MySQL uses a named volume. Stop with `docker compose down`. Keep the environment file when reusing that volume.
+Open [the development workspace](http://127.0.0.1:8180). A new volume contains reference departments and medicines. Set `WEB_PORT` in `.env` to change the port. Stop with `docker compose down`. Keep the original environment file when reusing an initialized volume.
 
-### Synthetic demonstration and reset
+</details>
 
-On Linux with GNU date, curl and jq, run the following from the repository root.
-
-```bash
-infrastructure/scripts/demo.sh
-```
-
-This launches a separate development project on [port 8181](http://127.0.0.1:8181), creates a doctor, a patient and a visit, records the clinical workflow, settles an invoice and tests concurrent dispensing. Use the same generated admin password. Open Patients → Smoke Patient → Clinical workspace, or find Smoke in Invoices. The date of the visit is next Monday in UTC.
-
-To reset, stop the demo using the command printed by the script and run the script again. It creates a new project and volume each time. No database is erased. Old volumes consume disk space. Set DEMO_PORT to use a different free port. Use only on a local development host.
-
-## Architecture
+## Engineering decisions
 
 ```mermaid
 flowchart LR
-  Browser[React and TypeScript] --> N[Nginx]
-  N --> S[Spring Boot modular monolith]
-  S --> M[(MySQL 8.4)]
-  P[Prometheus] -->|Actuator| S
-  G[Grafana] --> P
-  M -. logical dump .-> B[Private backup]
-  B -. optional .-> O[S3]
+    UI["React + TypeScript"] -->|HTTP| Web["Nginx"]
+    Web -->|"/api/v1"| API["Spring Boot"]
+    API -->|JPA| DB[("MySQL 8.4")]
+    Grafana -. queries .-> Prometheus
+    Prometheus -. scrapes Actuator .-> API
+    DB -. logical dump .-> Backup["Private backup"]
+    Backup -. optional upload .-> S3["Amazon S3"]
 ```
 
-Java 21, Spring Boot 3.4.5, Spring Security, JPA, Flyway and Maven power the API. The browser uses React 19, TypeScript, Vite, React Router and TanStack Query. PostgreSQL installations have their own migration history. See [architecture](docs/ARCHITECTURE.md), [database](docs/DATABASE.md) and [decisions](docs/TECHNICAL_DECISIONS.md).
+The API is a **modular monolith**. Keeping prescriptions, batches and the stock ledger in one database lets Spring commit a dispensing operation in one transaction. React Router loads pages on demand, and TanStack Query manages API data.
 
-* Reception can search the whole patient registry, manage doctors and availability, and filter appointments by UTC date.
-* Clinical staff can record vitals, diagnoses, laboratory requests and results, and manage prescriptions.
-* Stock movements retain a batch history. Dispensing checks expiry and available quantities. Billing supports partial payments, reversals and printable invoices.
-* Notifications, role-specific navigation, server-side permissions and selected audit records support staff workflows.
+| Problem | Implementation |
+| --- | --- |
+| Two users book the same slot | [AppointmentService](backend/src/main/java/com/coursoin/hms/appointment/service/AppointmentService.java) locks the patient and doctor in a fixed order before checking overlapping visits. This also works when the calendar is empty. |
+| Two requests dispense the same prescription | [PrescriptionService](backend/src/main/java/com/coursoin/hms/prescription/service/PrescriptionService.java) selects unexpired lots by earliest expiry. Version checks reject competing updates and roll back their stock movements. |
+| A second payment arrives while the first is processing | [PaymentService](backend/src/main/java/com/coursoin/hms/billing/service/PaymentService.java) locks the invoice before checking its balance. It supports partial payments and rejects overpayment. |
+| A user opens a restricted URL directly | Spring Security checks the account and enforces role permissions on the server. [RoleBoundaryTest](backend/src/test/java/com/coursoin/hms/RoleBoundaryTest.java) exercises denied requests for three roles. |
+
+**Database compatibility.** New Compose installations use MySQL 8.4. Existing PostgreSQL installations keep their original Flyway history. Hibernate validates the schema at startup. Read the [upgrade guide](docs/DATABASE.md) before changing profiles or databases.
+
+[Architecture and authentication](docs/ARCHITECTURE.md) · [Design trade-offs](docs/TECHNICAL_DECISIONS.md) · [Changelog](CHANGELOG.md)
 
 ## Verification
 
-Run `(cd backend && mvn verify)` with Java 21 and Docker. Run `(cd frontend && npm ci && npm run lint && npm run build)` with Node 22. The [test guide](docs/CI_CD.md) covers Playwright, database assertions and Terraform.
+These are **local results for 2.0.0**. See [GitHub Actions](https://github.com/Oussema-gif/Coursoin/actions?query=branch%3Afeature%2Fcoursoin-v2) for hosted runs.
 
-Local checks for 2.0.0 included a clean Compose startup, 134 passing Java tests on MySQL and a separate run on PostgreSQL 17, 30 API checks, six database assertions and three Chromium scenarios. Two concurrent attempts to dispense one prescription produced one successful response and one conflict. SQL confirmed one dispensing movement. A local backup was restored to a separate schema. These results describe local runs.
+| Check | Observed result |
+| --- | --- |
+| Java and database tests | 134 passed on MySQL 8.4 with Testcontainers and 134 passed in a separate PostgreSQL 17 run. |
+| [API scenario](backend/scripts/e2e-smoke-test.sh) and [SQL assertions](infrastructure/scripts/verify-demo.sh) | 30 API checks and 6 database assertions passed. The concurrent dispensing run returned HTTP 200 and 409, with one dispensing movement in the ledger. |
+| [Playwright](frontend/tests/workspace.spec.ts) | 3 Chromium scenarios passed, covering login errors, session renewal, keyboard navigation, patient registration, booking conflicts and invoice lookup. |
+| Operations | A clean Compose installation started successfully. A MySQL backup was restored into a separate schema. Terraform formatting and validation passed locally. |
 
-## Operations and limitations
+For development checks, use Java 21, Maven, Docker and Node.js 22.
 
-[Terraform and AWS](docs/CLOUD_DEPLOYMENT.md) describe a configurable EC2 host, encrypted EBS, restricted HTTPS, Session Manager and optional S3 uploads. Terraform was validated locally. No live cloud deployment was performed. [Monitoring](docs/MONITORING.md), [backup and recovery](docs/BACKUP_RESTORE.md), [troubleshooting](docs/TROUBLESHOOTING.md) and [release notes](CHANGELOG.md) cover operations.
+```bash
+(cd backend && mvn -B verify)
+(cd frontend && npm ci && npm run lint && npm run typecheck && npm run build)
+```
 
-The application is intended for synthetic demonstrations. A single host is a failure domain. The dashboard reports aggregates and the audit history covers selected writes. User creation is API-based. Some directory filters operate on the current page. Local storage of refresh tokens, access boundaries, dependency maintenance, logging and recovery require review before any real clinical use.
+The [full test guide](docs/CI_CD.md) creates an isolated database before the browser tests. The booking scenario expects the seeded appointment and creates another visit.
+
+## Operations
+
+**Monitoring.** From the development checkout, run `docker compose --profile monitoring up -d --wait`. Open [Grafana](http://127.0.0.1:3000) with `admin` and `GRAFANA_PASSWORD` from `.env`. The **Coursoin operations** dashboard shows request rates, p95 latency, errors, JVM memory, CPU, connection pool pressure and scrape availability. [Prometheus](http://127.0.0.1:9090) and Grafana bind to loopback.
+
+**AWS.** The [Terraform configuration](infrastructure/terraform/main.tf) describes one EC2 host with encrypted EBS, restricted HTTPS and Session Manager access. Encrypted S3 backups are optional. Validation was local. No AWS infrastructure was deployed.
+
+**Limits.** A single host is a failure domain. Audit history covers selected writes. Account creation uses the API, and some filters apply only to the current page. Refresh tokens are stored in the browser. Access controls, token storage, logging and disaster recovery need further review before any clinical use.
+
+[Cloud deployment and costs](docs/CLOUD_DEPLOYMENT.md) · [Monitoring](docs/MONITORING.md) · [Backup and restore](docs/BACKUP_RESTORE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
